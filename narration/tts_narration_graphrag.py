@@ -199,10 +199,12 @@ def main() -> None:
         total = t
 
         # video: each scene trimmed from the original and lengthened by holding its last frame, then the label
-        vf, inputs = [], ["-i", str(SRC)]
+        # (one input per scene, so that scenes may be listed in any order without buffering the whole video)
+        vf, inputs = [], []
         for p in plan:
             s, e = p["src"]
-            chain = f"[0:v]trim={s}:{e},setpts=PTS-STARTPTS"
+            inputs += ["-ss", f"{s:.3f}", "-t", f"{e - s:.3f}", "-i", str(SRC)]
+            chain = f"[{p['i']}:v]setpts=PTS-STARTPTS"
             if p["hold"] > 0.001:
                 chain += f",tpad=stop_mode=clone:stop_duration={p['hold']}"
             vf.append(chain + f"[v{p['i']}]")
@@ -234,7 +236,7 @@ def main() -> None:
                 f"measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:"
                 f"offset={m['target_offset']},aresample=48000:resampler=soxr")
         inputs += ["-i", str(narr)]
-        vf.append(f"[1:a]{norm}[aout]")
+        vf.append(f"[{len(plan)}:a]{norm}[aout]")
         cmd = [FFMPEG, "-hide_banner", "-loglevel", "error", "-y", *inputs, "-filter_complex", ";".join(vf),
                "-map", "[vout]", "-map", "[aout]", "-c:v", "libx264", "-preset", "slow", "-crf", "18",
                "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.3f}",
