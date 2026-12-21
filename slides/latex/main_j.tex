@@ -1,0 +1,1707 @@
+% =====================================================================
+% GraphRAG Tutorial: Extended Beamer Slides (Emerald Deep Green Theme)
+% Author: Makoto Onizuka (Big Data & Graph AI Lab, Osaka University)
+% Date: October 2025 (updated December 2026)
+% =====================================================================
+
+\documentclass[aspectratio=169]{beamer}
+
+% === Beamer Theme ===
+\usetheme[numbering=fraction,progressbar=frametitle]{metropolis}
+%\metroset{sectionpage=progressbar, subsectionpage=none}
+\metroset{sectionpage=none, subsectionpage=none}
+
+% === Font & Package Setup ===
+%\usepackage[T1]{fontenc}
+%\usepackage{lmodern}
+% --- Japanese for LuaLaTeX ---
+\usepackage{luatexja}
+\usepackage[haranoaji]{luatexja-preset} % HaranoAji fonts (Overleaf/TeXLiveで安定)
+\usepackage[scaled=0.92]{inconsolata}
+\usefonttheme{professionalfonts}
+
+\usepackage{array,booktabs,tabularx,multirow,graphicx,amsmath,amssymb,tikz}
+\usetikzlibrary{arrows.meta, fit, positioning, shapes.geometric, shadows, decorations.pathreplacing}
+% --- 説明動画のURL（スライド「説明動画：GraphRAGの動作」からリンク） ---
+\newcommand{\demovideobase}{https://onizukalab.github.io/GraphRAG-tutorial/videos}
+%\usetikzlibrary{fit,positioning}
+
+% --- long version の表示切り替えスイッチ ---
+\newif\iflongversion
+% ↓ ここを切り替えるだけ！
+%\longversiontrue     % 長い版を表示する
+\longversionfalse   % 長い版を省略する
+
+% --- longversion 環境の定義 ---
+\usepackage{environ}
+\NewEnviron{longversion}{
+  \iflongversion
+    \BODY
+  \fi
+}
+
+% === Custom Color Palette (Emerald Deep Green) ===
+\definecolor{customGreen}{RGB}{0,80,60}           % Deep Emerald Green
+\definecolor{customLightGreen}{RGB}{220,240,230}  % Soft Mint Background
+\definecolor{customAccent}{RGB}{40,150,120}       % Bright Emerald Accent
+
+% === Beamer Color Configuration ===
+\setbeamercolor{frametitle}{bg=customGreen, fg=white}
+\setbeamercolor{progress bar}{fg=customAccent, bg=customLightGreen}
+\setbeamercolor{structure}{fg=customAccent}
+\setbeamercolor{title separator}{fg=customAccent}
+\setbeamercolor{block title}{bg=customGreen, fg=white}
+\setbeamercolor{block body}{bg=customLightGreen!40, fg=black}
+\setbeamercolor{background canvas}{bg=customLightGreen!15} % soft mint background
+
+% === Standout (Section Opener) ===
+\setbeamercolor{standout}{bg=customGreen, fg=white}
+
+% === Hyperlink Colors ===
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=customAccent,
+  urlcolor=customAccent,
+  citecolor=customAccent
+}
+
+% === Bibliography (biblatex + biber) ===
+\usepackage[
+  backend=biber,
+  style=ieee,
+  maxbibnames=99
+]{biblatex}
+\addbibresource{related.bib}
+
+% --- Tiny bibliography styling ---
+\renewcommand*{\bibfont}{\scriptsize}
+\AtBeginBibliography{\scriptsize}
+
+\setbeamerfont{bibliography item}{size=\scriptsize}
+\setbeamerfont{bibliography entry author}{size=\scriptsize}
+\setbeamerfont{bibliography entry title}{size=\scriptsize}
+\setbeamerfont{bibliography entry location}{size=\scriptsize}
+\setbeamerfont{bibliography entry note}{size=\scriptsize}
+
+% spacing tweaks (optional)
+\setlength{\bibitemsep}{0.2em}
+\setlength{\bibnamesep}{0em}
+\setlength{\bibinitsep}{0em}
+
+% === Animation Settings ===
+\setbeamercovered{dynamic}  % Smooth fade-in animation
+\newcommand{\mypause}{}     % Define as no-op for optional pausing
+%\newcommand{\mypause}{\pause}     % Define as no-op for optional pausing
+
+% === Title Info ===
+\title{GraphRAG: 基礎から最新動向}
+\author{Makoto Onizuka\\Big Data \& Graph AI Laboratory, The University of Osaka}
+\date{2026年12月}
+
+
+\begin{document}
+
+% =====================
+% Global Title Slide
+% =====================
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% --- Outline (2026-12 update) ---
+\begin{frame}{アウトライン}
+\small
+\begin{itemize}
+
+  \item \textbf{Part 1: GraphRAG の動機と基礎}
+        \begin{itemize}\scriptsize
+          \item LLMの限界と，それを補う retrieval-augmented reasoning
+          \item RAGからGraphRAGへ：\textbf{関係と構造}の活用（\textbf{bridge entity の説明動画}つき）
+        \end{itemize}
+        \vspace{0.2em}
+
+  \item \textbf{Part 2: GraphRAG が得意とする質問タイプとベンチマーク}
+        \begin{itemize}\scriptsize
+          \item GraphRAGタスクにおける代表的な推論タイプ（4分類）
+          \item ベンチマーク：HotpotQA, MuSiQue, MetaQA, CWQ，および GraphRAG-Bench など最近の動向
+        \end{itemize}
+        \vspace{0.2em}
+
+  \item \textbf{Part 3: 代表的な GraphRAG システムと処理フロー}
+        \begin{itemize}\scriptsize
+          \item 主パイプライン：Query $\rightarrow$ Subgraph $\rightarrow$ Prompt $\rightarrow$ LLM
+          \item G-PCST / MST によるグラフ最適化（根拠検索）
+          \item 代表システム：\textbf{G-Retriever}, \textbf{Microsoft GraphRAG}, \textbf{KG$^2$RAG}，軽量索引（LightRAG, LinearRAG）
+        \end{itemize}
+        \vspace{0.2em}
+
+  \item \textbf{Part 4: 研究方向（2026年版）}
+        \begin{itemize}\scriptsize
+          \item \textbf{根本課題}（精度と効率）と \textbf{3つの動向}：
+                (1) PPRによる連想検索（HippoRAG, HippoRAG 2），
+                (2) 潜在空間でのRAG（LatentRAG），
+                (3) RAGとLLM対話の記憶管理の共通性
+        \end{itemize}
+
+\end{itemize}
+\end{frame}
+
+
+
+
+% =====================
+% Part 1: Motivation & Basics
+% =====================
+\section{Part 1: 動機 \& 基礎}
+
+% --- Part 1 Section Opener ---
+\begin{frame}[standout]
+Part 1: なぜGraphRAGか \\ 動機とRAG vs GraphRAG
+\end{frame}
+
+% --- Motivation: Why GraphRAG Matters ---
+\begin{frame}{なぜGraphRAGが重要か}
+\begin{itemize}
+  \item 大規模言語モデル（LLM）は強力だが，重要な限界がある．
+  \begin{itemize}
+    \item \textbf{パラメータ数を増やす}ことで推論能力は上がるが，コストが高く持続可能ではない．
+    \item LLMは，学習コーパスに含まれない\textbf{最新情報}や\textbf{企業内データ}にアクセスしにくい．
+    \item 更新のたびに再学習・再微調整するのは，実運用では非現実的である．
+  \end{itemize}
+  \item これらを克服する新パラダイムとして \textbf{Retrieval-Augmented Generation（RAG）} が登場．
+\end{itemize}
+\end{frame}
+
+
+% --- Applications of GraphRAG across Domains (Concise Version) ---
+\begin{frame}{領域横断でのGraphRAG応用}
+\footnotesize
+
+GraphRAGは，法・医療・企業などにおいて，構造化知識とLLM推論を接続する統一パラダイム．
+
+\vspace{-0.5em}
+\textbf{1. 法律推論：Legal Fact GraphRAG (EMNLP 2025)~\cite{li2025legalfact}}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item \textbf{GraphDB：} 法令・判例・根拠を \textit{legal fact graphs} として表現．  
+  \item \textbf{方法：} 判断予測の前段で，\textbf{根拠から法律上の事実を導出}する中間段階を導入し，グラフ推論で関連条文を検索．  
+  \item \textbf{効果：} 法律上の事実推論を明示モデル化することで，解釈性と根拠一貫性を向上．
+\end{itemize}
+
+\mypause
+\vspace{-0.5em}
+\textbf{2. 医療／バイオ：MedGraphRAG (ACL 2025)~\cite{medicalgraphrag2025}}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item \textbf{GraphDB：} 生物医学トリプル（disease-protein-drug）をPubMed・オントロジーと統合．  
+  \item \textbf{方法：} トリプルベース検索に加え，精度と文脈深度を両立する \textbf{global-local “U-Retrieval”} を導入．  
+  \item \textbf{効果：} 臨床QAにおいて，事実根拠に基づく解釈可能な推論を実現．
+\end{itemize}
+
+\mypause
+\vspace{-0.5em}
+\textbf{3. 企業／産業：GraphRAG in the Wild (Semantic Web J. 2024)~\cite{graphragwild2025}}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item \textbf{GraphDB：} 社内文書・規程・ワークフロー・顧客関係などを企業KGとして表現．  
+  \item \textbf{方法：} グラフ＋テキストのハイブリッド検索でLLMと知識基盤を統合し，業務QA・コンプライアンスを支援．  
+  \item \textbf{効果：} 企業検索・意思決定支援における説明可能性と信頼性を向上．
+\end{itemize}
+
+\end{frame}
+
+
+
+% --- From LLM to RAG ---
+\begin{frame}{LLMからRAGへ：知識の外部化}
+\begin{block}{基本アイデア}
+事実や文書を，モデルパラメータの中ではなくデータベースに格納する．
+\end{block}
+\begin{itemize}
+  \item RAGは，\textbf{外部ソースから事実データを取得}することで，\textbf{巨大パラメータへの依存}を減らす．
+  \item データベース（ベクタDB，文書DB）は，事実の\textbf{更新}を効率よく管理できる．
+  \item LLMを\textbf{再学習なし}で，最新情報や企業内データを利用可能にする．
+\end{itemize}
+\mypause
+\textbf{利点：}
+\begin{itemize}
+  \item 小さいモデルでも，より根拠に基づいた（grounded）応答が可能．
+  \item DBは更新が容易．
+  \item 根拠が追跡可能になり説明性が向上．
+\end{itemize}
+\end{frame}
+
+% --- Limitation of Vanilla RAG ---
+\begin{frame}{通常RAGの限界}
+\begin{itemize}
+  \item RAGは文書を独立ユニットとして扱うため，エンティティ間の関係を無視しやすい．
+  \begin{itemize}
+      \item その結果，複数文書にまたがる冗長・一貫性が無い検索結果が生じる．
+  \end{itemize}
+  \item 現実の多くの問題（バイオ，法律，科学など）では，\textbf{エンティティ間の関係理解}が必要である．
+  \begin{itemize}
+    \item \textbf{例：} \emph{「アルツハイマー病に関連するタンパク質と相互作用する薬は？」}に答えるには，知識グラフ上の関係を辿る必要がある．
+  \end{itemize}
+\end{itemize}
+\vspace{0.8em}
+
+GraphRAGは\textbf{関係を明示的にモデル化}することでRAGを拡張する．
+\end{frame}
+
+% --- What is GraphRAG? (clean layout, labeled data flow) ---
+% --- What is GraphRAG? (flow redesigned, 2026-12) ---
+\begin{frame}{GraphRAGとは？}
+\small
+\begin{itemize}
+  \item GraphRAGは，\textbf{知識グラフ（KG）}とLLMを統合する．
+  \begin{itemize}
+      \item ユーザクエリを\textbf{グラフクエリ}へ\textbf{翻訳}する．
+      \item エンティティ関係と文脈構造を捉える\textbf{サブグラフ}を取得する．
+      \item サブグラフを\textbf{テキスト化／埋め込み化}してLLMに渡し推論させる．
+  \end{itemize}
+\end{itemize}
+
+\vspace{0.8em}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\small,
+  stepbox/.style={draw=customGreen, line width=1.1pt, rounded corners=6pt, fill=white, align=center,
+                  minimum width=3.0cm, minimum height=1.5cm, font=\normalsize, drop shadow={opacity=0.18, shadow xshift=1.5pt, shadow yshift=-1.5pt}},
+  num/.style={circle, fill=customGreen, text=white, font=\footnotesize\bfseries, inner sep=2pt},
+  io/.style={rounded corners=10pt, fill=customGreen, text=white, font=\small\bfseries, inner xsep=9pt, inner ysep=6pt, align=center},
+  flow/.style={-{Latex[length=3mm,width=2.4mm]}, line width=1.6pt, draw=customAccent},
+  data/.style={font=\footnotesize, text=customGreen!85!black, align=center, inner sep=2pt},
+  kgn/.style={circle, fill=customAccent, inner sep=1.7pt},
+  kge/.style={customGreen!70, line width=0.7pt}
+]
+  % --- input / output ---
+  \node[io] (q) at (0,0) {ユーザ\\クエリ};
+  % --- steps ---
+  \node[stepbox] (s1) at (3.6,0)  {グラフクエリ\\翻訳};
+  \node[stepbox] (s2) at (8.2,0)  {サブグラフ\\検索};
+  \node[stepbox] (s3) at (12.8,0) {テキスト化／\\埋め込み};
+  \node[stepbox, fill=customLightGreen] (s4) at (17.4,0) {\textbf{LLM}\\推論};
+  \node[io] (a) at (20.7,0) {回答};
+  \foreach \n/\s in {1/s1, 2/s2, 3/s3, 4/s4} \node[num] at (\s.north west) {\n};
+
+  % --- flow with data labels ---
+  \draw[flow] (q) -- (s1);
+  \draw[flow] (s1) -- node[data, above] {グラフ\\クエリ} (s2);
+  \draw[flow] (s2) -- node[data, above] {取得\\サブグラフ} (s3);
+  \draw[flow] (s3) -- node[data, above] {テキスト／\\埋め込み} (s4);
+  \draw[flow] (s4) -- (a);
+
+  % --- knowledge graph store under step 2 ---
+  \node[draw=customGreen, line width=1.1pt, rounded corners=6pt, fill=customLightGreen!60,
+        minimum width=3.6cm, minimum height=1.9cm] (kg) at (8.2,-2.75) {};
+  \node[font=\footnotesize\bfseries, text=customGreen, anchor=north] at (kg.north) {知識グラフ（KG）};
+  \node[kgn] (k1) at (6.95,-3.05) {}; \node[kgn] (k2) at (7.75,-2.75) {}; \node[kgn] (k3) at (8.15,-3.35) {};
+  \node[kgn] (k4) at (8.85,-2.8) {};  \node[kgn] (k5) at (9.45,-3.25) {}; \node[kgn] (k6) at (7.45,-3.4) {};
+  \draw[kge] (k1)--(k2) (k2)--(k3) (k2)--(k4) (k4)--(k5) (k3)--(k5) (k1)--(k6) (k6)--(k3);
+  \draw[{Latex[length=2.4mm]}-{Latex[length=2.4mm]}, line width=1.2pt, draw=customGreen] (s2.south) -- node[data, right=2pt] {照合・探索} (kg.north);
+
+  % --- phase brackets ---
+  \draw[customGreen!60, line width=0.9pt, decorate, decoration={brace, amplitude=6pt}]
+       (2.1,1.45) -- (9.7,1.45) node[midway, above=7pt, font=\footnotesize\bfseries, text=customGreen] {Retrieval（グラフ検索）};
+  \draw[customGreen!60, line width=0.9pt, decorate, decoration={brace, amplitude=6pt}]
+       (11.3,1.45) -- (18.9,1.45) node[midway, above=7pt, font=\footnotesize\bfseries, text=customGreen] {Augmented Generation（生成）};
+\end{tikzpicture}%
+}
+\end{frame}
+
+% --- NEW: Demo slide (HotpotQA bridge-entity example) ---
+\begin{frame}{説明動画：GraphRAGの動作 --- bridge entity を辿って回答に到達する}
+\footnotesize
+\textbf{質問（HotpotQA）：} \emph{``Which team does the player named 2015 Diamond Head Classic's MVP play for?''}\\
+{\scriptsize （2015 Diamond Head Classic の MVP に選ばれた選手は，どのチームに所属しているか？）}
+
+\vspace{0.4em}
+\begin{columns}[T,totalwidth=\linewidth]
+\begin{column}{0.55\linewidth}
+\textbf{通常RAG（類似度検索）}
+\vspace{-0.3em}
+\begin{itemize}\footnotesize
+  \item 段落Aは質問と語を共有 $\Rightarrow$ 取得できる．
+  \item 段落Bは質問と\textbf{語を共有しない}（選手名は質問にない）$\Rightarrow$ \textcolor{red!70!black}{取りこぼしやすい}．
+\end{itemize}
+\vspace{0.2em}
+\textbf{GraphRAG（関係を辿る）}
+\vspace{-0.3em}
+\begin{enumerate}\footnotesize
+  \item 質問中のエンティティを\textcolor{blue!70!black}{\textbf{シード}}としてKGにリンク．
+  \item \emph{MVP} を辿り，質問に現れない \textcolor{orange!90!black}{\textbf{bridge entity}} を発見．
+  \item \emph{plays for} を辿り \textcolor{green!45!black}{\textbf{回答}}に到達．段落A・Bを根拠としてLLMへ．
+\end{enumerate}
+\end{column}
+
+\begin{column}{0.45\linewidth}
+\centering
+\vspace{0.6em}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\small,
+  ent/.style={draw, rounded corners=3pt, thick, align=center, inner sep=4pt, minimum height=0.9cm},
+  seed/.style={ent, draw=blue!70!black, fill=blue!10},
+  bridge/.style={ent, draw=orange!90!black, fill=orange!18, line width=1.2pt},
+  ans/.style={ent, draw=green!45!black, fill=green!15, line width=1.2pt},
+  hop/.style={-Latex, very thick},
+  lab/.style={font=\scriptsize, fill=customLightGreen!15, inner sep=1pt},
+  para/.style={draw=gray!70, dashed, rounded corners=4pt, inner sep=7pt},
+  stepno/.style={circle, fill=customGreen, text=white, font=\scriptsize\bfseries, inner sep=1.4pt}
+]
+  \node[seed]   (dhc) at (0,0)    {2015 Diamond\\Head Classic};
+  \node[bridge] (bh)  at (3.7,0)  {Buddy Hield};
+  \node[ans]    (sk)  at (7.0,0)  {Sacramento\\Kings};
+  \draw[hop, blue!70!black]  (dhc) -- node[lab, above=1pt]{MVP} (bh);
+  \draw[hop, green!45!black] (bh)  -- node[lab, above=1pt]{plays for} (sk);
+  \node[stepno] at (0,0.85)   {1};
+  \node[stepno] at (3.7,0.85) {2};
+  \node[stepno] at (7.0,0.85) {3};
+  \node[font=\scriptsize, blue!70!black]   at (0,1.3)   {シード};
+  \node[font=\scriptsize, orange!90!black] at (3.7,1.3) {bridge entity};
+  \node[font=\scriptsize, green!45!black]  at (7.0,1.3) {回答};
+  \node[para, fit={(dhc)}, label={[font=\scriptsize, gray!70!black]below:段落A}] (pa) {};
+  \node[para, fit={(bh) (sk)}, label={[font=\scriptsize, gray!70!black]below:段落B}] (pb) {};
+\end{tikzpicture}}
+
+\vspace{0.5em}
+{\scriptsize 2つの段落は bridge entity だけで繋がる．\\グラフはこの「繋ぎ目」を明示的に保持する．}
+\end{column}
+\end{columns}
+
+\vspace{0.6em}
+{\scriptsize \textbf{説明動画：}\href{\demovideobase/demo1_ja.mp4}{OnizukaLab/GraphRAG-tutorial/videos/demo1\_ja.mp4}
+\quad ※ 所属は作成時点．}
+\end{frame}
+
+
+
+% --- RAG vs GraphRAG ---
+\begin{frame}{RAG vs GraphRAG：主な違い}
+\small
+\begin{table}[h!]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{観点} & \textbf{RAG} & \textbf{GraphRAG} \\
+\midrule
+知識ソース & 文書 & 知識グラフ（文書から構築） \\
+検索単位 & 文書／チャンク & エンティティ／関係／サブグラフ \\
+文脈スコープ &  \textbf{独立}テキスト &  \textbf{相互接続}された根拠 \\
+推論 & 意味類似度 & 関係（リレーショナル）推論 \\
+用途 & FAQ，要約 &  \textbf{マルチホップQA，根拠連鎖} \\
+\bottomrule
+\end{tabular}
+\end{table}
+\textbf{例：}
+\vspace{-0.5em}
+\begin{itemize}\small
+  \item \textbf{RAG：} \emph{薬}や\emph{疾患}に関する\textbf{別々の}文書を取得する．
+  \item \textbf{GraphRAG：} \emph{薬} $\rightarrow$ \emph{タンパク質} $\rightarrow$ \emph{疾患} の\textbf{接続パス}を取得し，推論を可能にする．
+\end{itemize}
+\end{frame}
+
+% --- Example Slide ---
+
+
+% --- Part 1 Closing ---
+\begin{frame}{Part 1：まとめ}
+\begin{itemize}
+  \item LLM単体には，\textbf{スケーラビリティ}と\textbf{鮮度}の課題がある．
+  \item RAGは知識を外部化し，\textbf{GraphRAG}は\textbf{関係と構造}を加えて推論を高精度化する．
+  \item GraphRAGはサブグラフ／パスを\textbf{構造化された根拠}として取得し根拠性と説明性を向上．
+  \item 鍵は，質問に現れない\textbf{bridge entity}を関係を辿って見つけること（説明動画参照）．
+\end{itemize}
+
+\begin{block}{次：Part 2}
+GraphRAGが有効な質問タイプと，それを評価するベンチマーク．
+\end{block}
+\end{frame}
+
+% =====================
+% Part 2: Question Types & Benchmarks
+% =====================
+\section{Part 2: 質問タイプ \& ベンチマーク}
+
+% --- Part 2 Section Opener ---
+\begin{frame}[standout]
+Part 2: GraphRAGに適した質問タイプとベンチマーク概観
+\end{frame}
+
+% --- Overview ---
+% --- Part 2 overview (merged with the question-type list) ---
+\begin{frame}{Part 2の概要：質問タイプとベンチマーク}
+\small
+\textbf{目的：} 1) \textbf{GraphRAGが有効な質問の種類}を明確にし，2) それを評価する\textbf{ベンチマークと指標}を整理する．
+
+\vspace{0.3em}
+GraphRAGが得意なのは，\textbf{複数の事実をエンティティを介して接続する}質問である．次の4タイプに分ける：
+\vspace{-0.3em}
+\begin{enumerate}\footnotesize
+  \item \textbf{Natural Multi-hop QA：} 複数文書に散らばる事実を接続する（HotpotQA, 2WikiMultiHopQA, MuSiQue）
+  \item \textbf{KG-based Multi-hop：} KGの明示的なエッジを鎖状に辿る（MetaQA, WebQuestionsSP）
+  \item \textbf{Compositional：} 交差・比較など，複数の制約を組み合わせる（ComplexWebQuestions）
+  \item \textbf{Explanation-oriented：} 回答に加えて根拠の提示を求める（HotpotQA の supporting facts）
+\end{enumerate}
+
+\vspace{0.2em}
+\textbf{このパートの流れ：} 4タイプ $\rightarrow$ 代表ベンチマーク HotpotQA $\rightarrow$ 評価指標と注意点 $\rightarrow$ 最近の動向
+\end{frame}
+
+
+
+% --- Question Types (Main Categories) ---
+
+
+
+% --- Type 1: Natural Multi-hop Reasoning QA ---
+\begin{frame}{1. Natural Multi-hop Reasoning QA}
+\small
+\textbf{定義：} 複数文書や複数文に散在する情報を\textbf{接続}して答える質問\\
+
+\textbf{例の質問}（HotpotQA；Part 1 の説明動画と同じ例）\textbf{：}
+\begin{quote}{\footnotesize
+Which team does the player named 2015 Diamond Head Classic's MVP play for?}
+\end{quote}
+
+\vspace{-0.5em}
+\textbf{推論プロセス：}{\footnotesize \ 文書横断の連結：段落A（大会の記事）$\rightarrow$ Buddy Hield $\rightarrow$ 段落B（選手の記事）}
+
+\mypause
+\small
+\textbf{ベンチマーク：}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+    \item HotpotQA (2018) \cite{hotpotqa2018}: Wikipediaベースで supporting facts を含む． 
+    \item 2WikiMultiHopQA (2020) \cite{twowikimultihopqa2020}: 記事横断のマルチホップ推論． 
+    \item MuSiQue (2022) \cite{musique2022}: 近道（shortcut）を排した合成QAペア． 
+\end{itemize}
+
+\textbf{なぜGraphRAGが有効か：}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+  \item テキストの言及から暗黙のグラフ構造を構成できる．  
+  \item 複数文書にまたがるエンティティをリンクし，忠実な推論を支援する(KG$^{2}$RAG 等)．
+\end{itemize}
+\end{frame}
+
+
+% --- Type 2: KG-based Multi-hop Entity Reasoning ---
+\begin{frame}{2. KG-based Multi-hop Entity Reasoning}
+\small
+\textbf{定義：} 知識グラフ内の\textbf{明示トリプル（entity-relation）}上で直接行う論理推論．\\
+\vspace{0.5em}
+
+\textbf{例の質問：} {\footnotesize{Which actors appeared in a movie directed by Christopher Nolan?}}
+
+\textbf{推論パス：} {\footnotesize{関係の明示的辿り：  
+Director $\xrightarrow{\text{directed}}$ Movie $\xrightarrow{\text{starredIn}}$ Actor}}
+
+\mypause
+\small
+\textbf{ベンチマーク：}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+    \item MetaQA (2018) \cite{metaqa2018}: 映画ドメインKG（2-hop/3-hop）． 
+    \item WebQuestionsSP (2016) \cite{webquestionssp2016}: FreebaseのSPARQLクエリ． 
+    \item ComplexWebQuestions (2018) \cite{complexwebquestions2018}: 複数関係の辿り推論．
+\end{itemize}
+
+\textbf{なぜGraphRAGが有効か：}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+  \item 潜在推論ではなく，明示グラフ構造に直接作用する．  
+  \item クエリ関係をKGエッジに効率よく適合できる．  
+  \item 実トリプルに基づいた一貫したマルチホップパスを生成できる．
+\end{itemize}
+\end{frame}
+
+
+% --- Type 3: Compositional Reasoning (Revised) ---
+% --- Type 3: Compositional (constraint composition) ---
+\begin{frame}{3. Compositional（制約の合成）推論}
+\small
+\textbf{定義：} 複数の関係パスを，\textbf{交差・比較・最上級}などで組み合わせて答える質問．
+Type~2 が1本の鎖を辿るのに対し，\textbf{分岐を持つクエリグラフ}になる．
+
+
+\textbf{例：}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+    \item \textbf{交差（conjunction）：} Which film directed by Christopher Nolan stars Leonardo DiCaprio?\\
+          {\scriptsize Film $\xleftarrow{\text{directed}}$ Nolan \ かつ \ Film $\xleftarrow{\text{starredIn}}$ DiCaprio}
+    \item \textbf{比較（comparison）：} Did LostAlone and Guster have the same number of members?（HotpotQA）
+\end{itemize}
+
+\mypause
+\vspace{-0.3em}
+\textbf{ベンチマーク：}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+  \item ComplexWebQuestions (2018)~\cite{complexwebquestions2018}：composition, conjunction, comparative, superlative の4種．
+  \item HotpotQA の比較型質問~\cite{hotpotqa2018}，2WikiMultiHopQA~\cite{twowikimultihopqa2020}．
+\end{itemize}
+
+\vspace{-0.3em}
+\textbf{なぜGraphRAGが有効か：}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+  \item 複数のシードを\textbf{同時に}満たすサブグラフ（木）として根拠を取得できる（Part 3：PCST）．
+\end{itemize}
+\end{frame}
+
+
+
+% --- Type 4: Explanation-oriented QA ---
+% --- Type 4: Explanation-oriented QA ---
+\begin{frame}{4. Explanation-oriented QA（根拠付き回答）}
+\small
+\textbf{定義：} 最終回答に加えて，\textbf{推論パスや supporting evidence} の提示を要求するQA．
+
+{\footnotesize Type 1〜3 は「何を辿るか」の分類．Type 4 は\textbf{出力に根拠を含める}要件で，1〜3と重ねて課される．}
+
+
+\textbf{例（HotpotQA）：} {\footnotesize Which team does the player named 2015 Diamond Head Classic's MVP play for?}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+    \item \textbf{回答：} Sacramento Kings
+    \item \textbf{根拠1（段落A）：} Buddy Hield was named the tournament's MVP.
+    \item \textbf{根拠2（段落B）：} Buddy Hield is a \dots\ player for the Sacramento Kings \dots
+\end{itemize}
+
+\mypause
+\vspace{-0.3em}
+\textbf{ベンチマーク：}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+  \item HotpotQA~\cite{hotpotqa2018}：supporting facts（根拠文）の適合率・再現率を測る．
+  \item 2WikiMultiHopQA~\cite{twowikimultihopqa2020}：推論パスを evidence として付与．
+  \item GraphQA（G-Retriever~\cite{gretriever2024} が整備）：ExplaGraphs，SceneGraphs，WebQSP．
+\end{itemize}
+\textbf{なぜGraphRAGが有効か：} {\footnotesize 取得したサブグラフ／パスが，そのまま根拠として提示できる．}
+\end{frame}
+
+
+% --- Summary Table: GraphRAG Task Types (Clean Spacing) ---
+\begin{frame}{GraphRAG対象タスクのまとめ}
+\footnotesize
+\centering
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2} % 行間をやや広げて見やすく
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth}
+                                    >{\raggedright\arraybackslash}p{0.20\linewidth}
+                                    >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{タスクタイプ} & \textbf{ベンチマーク} & \textbf{主特徴／推論の焦点} \\
+\midrule
+\textbf{1. Natural Multi-hop Reasoning QA} &
+HotpotQA, 2WikiMultiHopQA, MuSiQue &
+複数文書にまたがる\textbf{テキスト推論}．  
+エンティティリンクと根拠集約が必要．  
+GraphRAGは取得根拠をグラフとして編成する． \\
+
+\textbf{2. KG-based Multi-hop Entity Reasoning} &
+MetaQA, WebQuestionsSP &
+\textbf{明示的 entity-relation グラフ}上で直接推論．  
+各hopは関係辿り（例：actor$\rightarrow$movie$\rightarrow$director）に対応．  
+GraphRAGはクエリグラフでKGサブグラフを検索． \\
+
+\textbf{3. Compositional Reasoning} &
+ComplexWebQuestions, HotpotQA（比較型）, 2WikiMultiHopQA &
+交差・比較・最上級など\textbf{複数の制約を合成}．
+分岐を持つクエリグラフになる． \\
+
+\textbf{4. Explanation-oriented QA} &
+HotpotQA（supporting facts）, 2WikiMultiHopQA, GraphQA &
+回答だけでなく\textbf{根拠レベルの正当化}を支援．  
+GraphRAGは根拠密度の高いサブグラフを取得し，  
+LLMが解釈可能なプロンプトに変換する． \\
+\bottomrule
+\end{tabularx}
+\end{frame}
+
+
+% --- HotpotQA Overview (1/2) ---
+\begin{frame}{なぜHotpotQAがGraphRAG評価の代表的なベンチマークか}
+\small
+HotpotQA~\cite{hotpotqa2018} は，\textbf{マルチホップ推論}と\textbf{説明可能性}を評価する  
+最も広く使われるベンチマークである．
+テキスト推論とグラフ型検索の橋渡しとなる．
+
+\textbf{概要：}
+\vspace{-0.7em}
+\begin{itemize}\footnotesize
+  \item \textbf{EMNLP 2018}（Zhilin Yangら）で提案，\textbf{Wikipedia}上に構築（約113K問）．
+  \item 1) 複数文書にまたがる根拠を接続する\textbf{マルチホップQA}として設計． 
+  \item 2) 回答の正しさと推論透明性の評価のため，\textbf{supporting facts} を提供． 
+  \item 3) \textbf{比較型質問}（例：“Which city has more population?”）を含む．
+\end{itemize}
+
+\mypause
+\textbf{タスク設定：}
+\vspace{-0.7em}
+\begin{itemize}\scriptsize
+  \item \textbf{入力：} 質問＋候補文書，\textbf{出力：} 回答＋supporting sentences．
+  \item \textbf{指標：} Exact Match（EM），F1，Supporting Fact Precision/Recall．
+\end{itemize}
+
+\textbf{2つのモード：}
+\vspace{-0.7em}
+\begin{itemize}\scriptsize
+  \item \textbf{Distractor：} 正解2段落＋distractor 8段落の計10段落（多くのRAG研究で使用）．
+  \item \textbf{Full Wiki：} Wikipedia全体から検索（GraphRAG評価で使用）．
+\end{itemize}
+\end{frame}
+
+
+% --- Visual Example: HotpotQA Multi-hop Reasoning ---
+\begin{frame}{HotpotQAにおけるマルチホップ推論の例}
+\centering
+\includegraphics[width=1\linewidth]{figs/hotpotQAexample.png}
+
+\scriptsize
+\raggedright
+HOTPOTQAのdev/testにおける多段推論タイプの例．  
+\textcolor{orange!90!black}{\textbf{orange}}  bold italics は \textbf{bridge entities}，  
+\textcolor{blue!80!black}{\textbf{blue}} italics は質問に直接関係する \textbf{supporting facts}，  
+\textcolor{green!60!black}{\textbf{green}} bold は \textbf{answers} を示す． \\[0.5em]
+残りの8\%は，単一hop（6\%）または回答不能（2\%）であった．
+\end{frame}
+
+
+\begin{longversion}
+% --- HotpotQA Example (2/2) ---
+\begin{frame}{HotpotQAにおけるマルチホップ推論の例}
+\small
+\textbf{例の質問：}  
+\textit{“Which city is the capital of the country whose population exceeds 100 million?”}
+
+\textbf{Supporting Facts：}
+\vspace{-0.3em}
+\begin{enumerate}\footnotesize
+  \item （\textbf{Country A}ページより）：“Country A has a population of 120 million.”  
+  \item （\textbf{City B}ページより）：“City B is the capital of Country A.”
+\end{enumerate}
+
+\textbf{推論パス：} {\footnotesize
+\[
+\text{Population constraint (Country)} \rightarrow \text{Country A} 
+\Rightarrow \text{Capital relation} \rightarrow \text{City B}
+\]}
+
+\textbf{回答：} City B
+
+\textbf{GraphRAGとの関係：}
+\vspace{-0.3em}
+\begin{itemize}\footnotesize
+  \item リンクされたエンティティ／文書の検索と推論能力を評価できる．  
+  \item グラフベース検索と証拠推論の定量指標を提供する．
+\end{itemize}
+\end{frame}
+\end{longversion}
+
+% --- Part 2 Closing ---
+% --- NEW: Recent benchmark trends (2025-2026) ---
+% --- NEW: metrics and caveats ---
+\begin{frame}{評価指標と注意点}
+\footnotesize
+\centering
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.0}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.13\linewidth}
+                                 >{\raggedright\arraybackslash}p{0.30\linewidth}
+                                 >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{対象} & \textbf{指標} & \textbf{測るもの} \\
+\midrule
+検索 & Recall@$k$，Evidence Recall & 回答に必要な段落・情報が検索結果に含まれるか \\
+回答 & EM，F1 & 正解文字列との一致（HotpotQA など） \\
+回答 & Contain-Acc，GPT-Acc~\cite{linearrag2026} & 正解を含むか／LLMが正誤を判定 \\
+根拠 & Supporting Fact F1 & 提示した根拠文が正しいか \\
+コスト & 索引時間・トークン，検索時間 & 構築と問合せの効率（Part 3） \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.2em}
+\raggedright
+\textbf{注意点}
+\vspace{-0.4em}
+\begin{itemize}\footnotesize
+  \item \textbf{検索と回答を分けて見る：} 回答精度だけでは，検索が効いたのかLLMが知っていたのか区別できない．
+  \item \textbf{知識漏洩（knowledge leakage）：} Wikipedia 由来のQAは，LLMが文脈を読まず\textbf{記憶で解ける}ことがある．
+        LV-Eval~\cite{lveval2024} はキーワード・語句の置換と紛らわしい事実の挿入でこれを抑える．
+  \item \textbf{近道（shortcut）：} 1段落だけで解ける多段質問がある．MuSiQue~\cite{musique2022} は近道を排して構成．
+\end{itemize}
+\end{frame}
+
+\begin{frame}{最近のベンチマーク動向（2025--2026）}
+\footnotesize
+\textbf{問い直し：} \emph{GraphRAGは本当に有効か？どの場面でグラフが効くのか？}
+
+\vspace{-0.3em}
+\textbf{1. GraphRAG専用ベンチマーク}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item \textbf{GraphRAG-Bench}（ICLR 2026）\cite{xiang2026whengraphs}：GraphRAGが多くの実タスクで通常RAGを下回るという報告を受け，
+        難度の異なる4タスク（\textbf{事実検索／複雑推論／文脈要約／創造的生成}）で，グラフ構築・検索・生成の全工程を評価．
+  \item \textbf{GraphRAG-Bench}（ドメイン特化版）\cite{xiao2025graphragbench}：計算機科学の教科書20冊（約700万語）から1,018問・5つの質問タイプ．
+        質問タイプによりGraphRAGの効果が大きく異なることを示す．
+\end{itemize}
+
+\mypause
+\vspace{-0.3em}
+\textbf{2. 「記憶」の観点での評価}（HippoRAG 2 \cite{hipporag2_2025}；Part 4で詳述）
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item \textbf{Factual memory}（単純QA）：NaturalQuestions, PopQA
+  \item \textbf{Associativity}（マルチホップQA）：MuSiQue, 2WikiMultiHopQA, HotpotQA, LV-Eval
+  \item \textbf{Sense-making}（長い文脈の理解）：NarrativeQA
+\end{itemize}
+
+\mypause
+\vspace{-0.3em}
+\textbf{示唆：}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item マルチホップQAだけでなく，\textbf{単純な事実QAで通常RAGに負けないこと}も評価軸になった．
+  \item 「GraphRAGを\textbf{いつ}使うか」が研究課題になった．
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Part 2：まとめ}
+\begin{itemize}
+  \item GraphRAGベンチマークは，\textbf{LLMが読める質問に対する推論タスク}を対象とする（生のグラフクエリではない）．
+  \item 4カテゴリ（\textbf{multi-hop, entity reasoning, compositional, explanatory QA}）がGraphRAGの強みを捉える．
+  \item 代表ベンチマークは \textbf{HotpotQA}, MuSiQue, 2WikiMultiHopQA, MetaQA, CWQ など．
+  \item 最近は \textbf{GraphRAG-Bench} や記憶の観点（factual／associative／sense-making）により，「グラフが\textbf{いつ}効くか」が評価対象になっている．
+\end{itemize}
+\end{frame}
+
+
+% =====================
+% Part 3: Core Processing Flow (with unified citations)
+% =====================
+\section{Part 3: 中核処理フロー}
+
+% --- Section Opener ---
+\begin{frame}[standout] 
+Part 3: GraphRAGの動作 \\ Query $\rightarrow$ Subgraph $\rightarrow$ LLM 
+\end{frame}
+
+% --- How GraphRAG Processes a Query (Corrected Final Version) ---
+\begin{frame}{GraphRAGはクエリをどう処理するか：サブグラフ最適化型}
+\small
+
+GraphRAGの使い方は一つではない．ここでは代表的な\textbf{サブグラフ最適化型}（G-Retriever など）の流れを示す．\\
+{\footnotesize 他の型（コミュニティ要約，スコア伝播）は，クエリグラフを作らずにグラフを使う（後述）．}
+
+\textbf{処理フロー：}
+\vspace{-0.5em}
+\begin{enumerate}\footnotesize
+  \item \textbf{クエリ翻訳：}  
+        入力質問を，エンティティと関係を捉える\textbf{クエリグラフ}に翻訳する．  
+        例：“Which \emph{drugs} target \emph{proteins} associated with \emph{Alzheimer's disease}?”  
+        $\Rightarrow$ Drug $\rightarrow$ Protein $\rightarrow$ Disease
+  \item \textbf{サブグラフ検索と整合(Alignment:)：}  
+        クエリグラフをKGにマッチさせ，\textbf{MST（最小全域木）}や  
+        \textbf{PCST（Prize-Collecting Steiner Tree）}などで関連サブグラフを抽出する．
+  \item \textbf{プロンプト構築：}  
+        選択サブグラフをLLM可読な入力へ変換する：テキスト根拠（hard prompt）または埋め込み（soft prompt）．
+  \item \textbf{LLM推論：}  
+        サブグラフ文脈上で根拠・関係推論を行い回答を生成する．
+\end{enumerate}
+\end{frame}
+
+
+
+% --- G-PCST example (figure redesigned, 2026-12) ---
+% 図の改善点：(1) 完全二部の灰色エッジをやめ，KGに実在する疎なエッジのみをコスト付きで描画
+%             (2) 賞金 p(v) をノードの濃淡＋数値で表示  (3) 選択された木だけを太線・濃色に
+%             (4) グループ被覆をチェック印で明示       (5) 目的関数の内訳を図の下に表示
+\begin{frame}{例：クエリに対してG-PCSTがどう働くか}
+\scriptsize
+\textbf{目的：} 各\textbf{クエリ定義グループ}から1ノード以上を選び，賞金を回収しつつ総エッジコスト最小で接続する．\\
+\textbf{例の質問：} “Which \emph{drugs} target \emph{proteins} associated with \emph{Alzheimer's disease}?”
+\quad \textbf{グループ：} $V_{\text{Drug}}$, $V_{\text{Protein}}$, $V_{\text{Disease}}$
+
+\vspace{0.1em}
+\begin{columns}[T,totalwidth=\linewidth]
+\begin{column}{0.40\linewidth}
+\textbf{手順の概略：}
+\begin{enumerate}\scriptsize
+  \item 各グループには複数候補（複数の薬・タンパク質・疾患）が含まれる．
+  \item クエリ類似度からノード賞金 $p(v)$ を計算する（図：\textbf{色の濃さと数値}）．
+  \item \textbf{G-PCST}を実行し，各グループから代表ノードを選び，最小総コストで接続する（図：\textbf{太線}）．
+  \item 得られた最小サブグラフを，LLMへの検索根拠として出力する．
+\end{enumerate}
+
+
+\end{column}
+
+\begin{column}{0.60\linewidth}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\scriptsize,
+  ent/.style={circle, draw=black!45, thin, minimum size=0.95cm, inner sep=0pt, align=center, font=\tiny},
+  sel/.style={draw=black, line width=1.3pt},
+  cand/.style={thin, black!30},
+  pick/.style={line width=1.6pt, black},
+  cst/.style={font=\tiny, fill=customLightGreen!15, inner sep=0.8pt, text=black!55},
+  cstsel/.style={font=\tiny\bfseries, fill=customLightGreen!15, inner sep=0.8pt},
+  grp/.style={rounded corners=5pt, draw=black!50, dashed, inner sep=5pt},
+  gl/.style={font=\scriptsize\bfseries}
+]
+  % --- nodes: fill intensity = prize ---
+  \node[ent, sel, fill=green!60!black!70, text=white] (d1) at (0,0)     {Donepezil\\0.9};
+  \node[ent, fill=green!60!black!22]                  (d2) at (0,-1.35) {D2\\0.3};
+  \node[ent, fill=green!60!black!14]                  (d3) at (0,-2.7)  {D3\\0.2};
+
+  \node[ent, fill=orange!18]                          (p1) at (3.1,0)     {P1\\0.2};
+  \node[ent, sel, fill=orange!85, text=black]         (p2) at (3.1,-1.35) {AChE\\0.8};
+  \node[ent, fill=orange!28]                          (p3) at (3.1,-2.7)  {P3\\0.3};
+
+  \node[ent, fill=red!8]                              (s1) at (6.2,0)     {DS1\\0.1};
+  \node[ent, fill=red!16]                             (s2) at (6.2,-1.35) {DS2\\0.2};
+  \node[ent, sel, fill=red!70, text=white]            (s3) at (6.2,-2.7)  {Alz.\\0.95};
+
+  % --- candidate edges that exist in the KG (sparse), with costs ---
+  \draw[cand] (d1) -- node[cst]{2} (p1);
+  \draw[cand] (d2) -- node[cst, pos=0.3]{1} (p1);
+  \draw[cand] (d2) -- node[cst]{3} (p2);
+  \draw[cand] (d3) -- node[cst]{1} (p3);
+  \draw[cand] (p1) -- node[cst]{1} (s1);
+  \draw[cand] (p3) -- node[cst, pos=0.3]{1} (s2);
+  \draw[cand] (p3) -- node[cst]{3} (s3);
+  \draw[cand] (p2) -- node[cst, pos=0.3]{2} (s2);
+
+  % --- selected tree ---
+  \draw[pick] (d1) -- node[cstsel, pos=0.55]{targets\,(1)} (p2);
+  \draw[pick] (p2) -- node[cstsel, pos=0.45]{assoc.\ with\,(1)} (s3);
+
+  % --- groups ---
+  \node[grp, fit={(d1) (d3)}] (g1) {};
+  \node[grp, fit={(p1) (p3)}] (g2) {};
+  \node[grp, fit={(s1) (s3)}] (g3) {};
+  \node[gl, above=1pt of g1] {$V_{\text{Drug}}$ \textcolor{green!45!black}{\checkmark}};
+  \node[gl, above=1pt of g2] {$V_{\text{Protein}}$ \textcolor{green!45!black}{\checkmark}};
+  \node[gl, above=1pt of g3] {$V_{\text{Disease}}$ \textcolor{green!45!black}{\checkmark}};
+
+\end{tikzpicture}}
+\end{column}
+\end{columns}
+
+\vspace{-0.2em}
+{\tiny \textbf{説明動画：}\href{\demovideobase/demo3_ja.mp4}{OnizukaLab/GraphRAG-tutorial/videos/demo3\_ja.mp4}\\
+\textbf{図の読み方：}ノード内の数値＝賞金 $p(v)$（濃いほど高い），辺上の数値＝コスト $c(e)$，\textbf{太線}＝選択された木，\checkmark{}＝被覆済み．\\
+\textbf{目的関数}（$\lambda\!=\!1$，数値は説明用）：コスト $2$ $+$ ペナルティ $0$ $-$ 賞金 $2.65$ $=-0.65$．}
+
+\end{frame}
+
+
+% --- G-PCST (Group PCST) Algorithm ---
+\begin{frame}{G-PCST：Group Prize-Collecting Steiner Tree}
+\footnotesize
+
+\textbf{入力／定義：}
+\vspace{-0.4em}
+\begin{itemize}\scriptsize
+  \item 知識グラフ $G=(V,E)$，エッジコスト $c(e)\!\ge\!0$，ノード賞金 $p(v)\!\ge\!0$．
+  \item クエリ定義グループ $\mathcal{V}=\{V_1,\dots,V_m\}$，各 $V_i\subseteq V$ 
+        （\textit{例：} $V_{\text{Drug}}, V_{\text{Protein}}, V_{\text{Disease}}$）．
+  \item 解は連結部分グラフ $T=(V_T,E_T)$，$V_T\subseteq V$，$E_T\subseteq E$．
+  \item グループ $V_i$ は，$V_T\cap V_i\neq\emptyset$ のとき $T$ により \emph{cover} される．
+\end{itemize}
+
+\vspace{0.2em}
+\textbf{目的関数：}\scriptsize
+\[
+\min_{\,T=(V_T,E_T)\subseteq G}\ 
+\underbrace{\sum_{e\in E_T} c(e)}_{\text{edge cost}}
+\;+\;
+\underbrace{\sum_{i:\,V_T\cap V_i=\emptyset}\!\!\rho_i}_{\text{penalty for uncovered groups}}
+\;-\;
+\underbrace{\lambda \sum_{v\in V_T} p(v)}_{\text{prize collection}}
+\quad\text{s.t. $T$ is connected.}
+\]
+{\scriptsize $\lambda\!\ge\!0$, $\rho_i\!\ge\!0$. 大きい $\rho_i$ は全グループ被覆を促す．\ \textbf{注：}G-Retriever~\cite{gretriever2024} が用いるのは通常のPCST．G-PCSTはその一般化として本資料で用いる．}
+
+\mypause
+\textbf{アルゴリズム概略：}
+\vspace{-0.4em}
+\begin{enumerate}\scriptsize
+  \item $p(v)$，$\lambda$，$\rho_i$ を設定し，\textbf{双対成長（primal-dual）}を実行：moatを成長させ，tight edgeを購入し，\emph{オンラインに成分を併合}；ペナルティ条件で停止．
+  \item \textbf{抽出と枝刈り：} tight edge から連結かつ被覆を満たす解を抽出し，目的が改善するなら葉を枝刈り（連結性／被覆は維持）．
+\end{enumerate}
+
+\end{frame}
+
+
+% --- G-Retriever ---
+\begin{frame}{G-Retriever \cite{gretriever2024}：テキスト属性付きグラフ上のグラフ指向検索}
+\small
+\textbf{主な特徴}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+  \item \textbf{既存のテキスト属性付きグラフを前提：}
+  G-Retrieverは，ノード・エッジにテキスト属性を持つ既存グラフ（例：WebQSPのKG，シーングラフ，常識推論グラフ）上で動作し，
+  生テキストからグラフを構築するのではなく，与えられたエンティティと関係を活用する．
+  
+  \item \textbf{PCSTによるサブグラフ選択：}
+  KG上でPCSTを解き，準線形最適化により，高関連でコンパクトな根拠サブグラフを抽出する \cite{hegde2015}．
+
+  \item \textbf{グラフ指向プロンプト：}
+  選択トリプルを\textbf{hard prompt}として自然言語化し，  
+  ノード／エッジ埋め込みを\textbf{soft prompt}として注入し推論をガイドする．
+\end{itemize}
+
+\mypause
+\textbf{処理パイプライン}
+\vspace{-0.5em}
+\begin{enumerate}\footnotesize
+  \item 質問をグラフクエリに変換し，KGから上位候補のエンティティ／関係を検索する．
+  \item 賞金／コストを設定し，準線形 \emph{PCST} を実行して連結な根拠サブグラフを構築；有用性の低い候補を枝刈り．
+  \item 得られたサブグラフを，テキストトリプルまたはグラフ埋め込みとして LLM prompt に用いる．
+\end{enumerate}
+\end{frame}
+
+
+
+% --- G-Retriever Overview Slide ---
+\begin{frame}{\textbf{G-Retriever}アーキテクチャ概要}
+\centering
+\includegraphics[width=1\linewidth]{figs/g-retriever.png}
+
+\end{frame}
+
+% --- Microsoft GraphRAG Overview (Compact Version) ---
+\begin{frame}{Microsoft GraphRAG：グラフ構造RAGフレームワーク}
+\small
+\textbf{目的：} 非構造テキストから抽出した\textbf{グラフ構造知識}を統合し，RAG を拡張する．
+
+\textbf{キーアイデア：}
+エンティティ・関係の知識グラフを構築し，\textbf{コミュニティ}にクラスタリングし，  
+\textbf{local / global 要約}を検索文脈としてLLMに与える．
+
+\mypause
+\textbf{処理パイプライン}
+\vspace{-0.5em}
+\begin{enumerate}\scriptsize
+  \item \textbf{インデクシング：} エンティティ／関係抽出 → グラフ $G=(V,E)$ 構築；  
+        コミュニティ検出（例：Leiden）を行い，LLMで各コミュニティを要約．
+  \item \textbf{クエリ処理：} 
+        (a) ローカル探索：関連ノード周辺を展開．
+        (b) グローバル探索：コミュニティ要約でコーパス全体質問に対応．
+        (c) ハイブリッド（DRIFT）：両者を動的に統合．
+\end{enumerate}
+\vspace{-0.3em}
+{\scriptsize 原論文：Edge et al.~\cite{edge2024local}．索引時のLLMコストが課題で，後続の軽量化手法が登場（次々スライド）．}
+
+
+\textbf{プロンプト形式：}
+取得サブグラフや要約を\textbf{テキスト文脈}としてLLMに与える；  
+グラフは推論と説明のための構造化された根拠を示す．
+
+\textbf{用途：} 大域要約，マルチホップ推論，大規模コーパス上の探索QA．
+\end{frame}
+
+
+% --- KG2RAG ---
+\begin{frame}{KG$^{2}$RAG：知識グラフガイドによるRAG}
+\textbf{位置づけ：} 全KGに対する検索（PCST）ではなく，KG$^{2}$RAG \cite{kg2rag2025} はシードから局所サブグラフを成長させ，MSTで構造化する．
+
+\mypause
+\textbf{処理パイプライン}
+\begin{itemize}\footnotesize
+  \item \textbf{オフライン前処理：} 文書を小チャンクに分割し，各チャンクからトリプルを抽出；  
+        各チャンク $c$ に対しトリプル集合 $s=\{(h,r,t)\}$ を対応付ける．
+  \item \textbf{オンライン検索：} クエリ $q$ に対し意味検索でシードチャンクを取得；対応トリプルでサブグラフを初期化し，$m$ hop 内で拡張して \textbf{expanded subgraph} を作る．
+  \item \textbf{文脈整理：} expanded subgraph を重み付き無向グラフに変換し，\textbf{Maximum Spanning Tree（重み最大化）} を計算して文脈をフィルタ・整列（PCSTより簡素）．
+\end{itemize}
+
+\textbf{効率上の改善}
+\begin{itemize}\footnotesize
+  \item 全KGではなく局所 expanded subgraph で処理 $\rightarrow$ 探索空間が小さい．
+  \item PCSTではなくMSTでフィルタ $\rightarrow$ 計算負荷が低い．
+\end{itemize}
+
+\end{frame}
+
+% --- NEW: iterative retrieval (IRCoT) as the non-graph alternative ---
+\begin{frame}{グラフを使わない対抗馬：反復検索（IRCoT）}
+\footnotesize
+\textbf{問題：} 質問だけを使う1回の検索（retrieve-and-read）では多段質問に足りない．
+\textbf{次に何を検索すべきかは，そこまでに導いた内容に依存する}~\cite{ircot2023}．
+
+\vspace{-0.2em}
+\textbf{IRCoT}（ACL 2023）~\cite{ircot2023}：Chain-of-Thought（CoT）の1文生成と検索を\textbf{交互}に行う．
+\vspace{-0.4em}
+\begin{enumerate}\footnotesize
+  \item 質問で検索 $\rightarrow$ 段落A を取得．
+  \item CoT を1文生成：「MVP は Buddy Hield」．\textbf{この文を次の検索クエリにする}．
+  \item 段落B を取得 $\rightarrow$ CoT を続ける：「Buddy Hield は Sacramento Kings に所属」$\rightarrow$ 回答．
+\end{enumerate}
+
+\vspace{-0.2em}
+\centering
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}
+                                 >{\raggedright\arraybackslash}X
+                                 >{\raggedright\arraybackslash}X@{}}
+\toprule
+ & \textbf{反復検索（IRCoT など）} & \textbf{GraphRAG} \\
+\midrule
+bridge entity の発見 & \textbf{クエリ時}にLLMが文として生成 & \textbf{索引時}にグラフの辺として保持 \\
+クエリ時のLLM呼び出し & ホップ数に応じて複数回 & 1回（検索はグラフ演算） \\
+索引コスト & 通常RAGと同じ & グラフ構築が必要 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.3em}
+\raggedright
+{\scriptsize \textbf{Part 4 との関係：} HippoRAG は単一ステップの検索で IRCoT と同等以上を狙い，LatentRAG は反復検索そのものを高速化する．}
+\end{frame}
+
+% --- NEW: LLM-light graph indexing (larger type, less text) ---
+\begin{frame}{索引構築コストを下げる流れ：LightRAG, LazyGraphRAG, LinearRAG}
+\textbf{背景：} Microsoft GraphRAG は，索引時のLLM抽出とコミュニティ要約のコストが高い．
+
+\vspace{0.3em}
+\begin{itemize}\small
+  \item \textbf{LightRAG}~\cite{lightrag2024}：コミュニティ要約を持たない．エンティティ／関係の key--value 索引で\textbf{二層検索}（具体／主題）．
+  \item \textbf{LazyGraphRAG}~\cite{lazygraphrag2024}：索引時のLLM要約をやめ，LLMの利用を\textbf{クエリ時まで遅延}．
+  \item \textbf{LinearRAG}~\cite{linearrag2026}：\textbf{関係抽出をやめる}．エンティティ抽出だけで階層グラフ（entity--sentence--passage）を作り，LLMトークン消費なし．
+\end{itemize}
+
+\mypause
+\begin{block}{観察}
+\small
+「LLMで精密なKGを作る」から「\textbf{粗いグラフを安く作り，スコア伝播で段落を選ぶ}」へ（$\rightarrow$ Part 4）．
+\end{block}
+\end{frame}
+
+% --- NEW: graph construction quality and cost ---
+\begin{frame}{索引構築の品質とコスト}
+\footnotesize
+\textbf{品質：LLMによる関係抽出の誤り}~\cite{linearrag2026}
+\vspace{-0.4em}
+\begin{itemize}\footnotesize
+  \item \textbf{局所的な不正確さ}（事実と異なるトリプル）と\textbf{大域的な不整合}（段落ごとの抽出による冗長・矛盾）．
+  \item \textbf{エンティティ解決：} 表記ゆれを束ねないとグラフが分断する（HippoRAG は同義語エッジを追加~\cite{hipporag2024}）．
+\end{itemize}
+
+\vspace{-0.4em}
+\textbf{コスト：2WikiMultiHopQA での比較}（LLM は GPT-4o-mini；LinearRAG 論文~\cite{linearrag2026} Table 2 より）
+
+\vspace{0.2em}
+\centering
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{l r r r r r}
+\toprule
+ & \textbf{索引時間} & \textbf{検索時間} & \multicolumn{2}{c}{\textbf{LLMトークン（$\times 10^6$）}} & \\
+\cmidrule(lr){4-5}
+\textbf{手法} & (秒) & (秒／問) & 入力 & 出力 & \textbf{精度} \\
+\midrule
+RAPTOR      & 1323.57 & 0.062  & 0.81 & 0.03 & 46.10 \\
+LightRAG    & 4933.22 & 10.963 & 35.52 & 51.16 & 47.10 \\
+HippoRAG    & 936.00  & 1.461  & 3.05 & 0.98 & 63.00 \\
+HippoRAG 2  & 1147.01 & 1.694  & 4.98 & 1.22 & 58.85 \\
+\textbf{LinearRAG} & \textbf{249.78} & 0.093 & \textbf{0} & \textbf{0} & \textbf{66.95} \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.2em}
+\raggedright
+{\tiny 精度は Contain-Acc と GPT-Acc の平均．Microsoft GraphRAG はこの表に含まれない（LazyGraphRAG の報告では，索引コストはその0.1\%~\cite{lazygraphrag2024}）．}
+\end{frame}
+
+
+% --- Representative GraphRAG Systems ---
+% --- Representative GraphRAG Systems (revised) ---
+\begin{frame}{代表的GraphRAGシステム}
+\scriptsize
+\centering
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{
+\begin{tabular}{p{0.13\linewidth} p{0.27\linewidth} p{0.27\linewidth} p{0.27\linewidth}}
+\toprule
+\textbf{観点} & \textbf{G-Retriever} & \textbf{Microsoft GraphRAG} & \textbf{KG$^{2}$RAG} \\
+\midrule
+\textbf{文献} &
+He et al., NeurIPS 2024 &
+Edge et al., 2024（Microsoft Research） &
+Zhu et al., NAACL 2025 \\
+\textbf{基本アイデア} &
+PCST最適化によるサブグラフ検索 &
+エンティティグラフのコミュニティをLLMで要約し，local／global に検索 &
+シードチャンクをKGで拡張し，MSTで文脈を整理 \\
+\textbf{入力} &
+既存のテキスト属性付きグラフ（KGなど） &
+非構造テキスト（LLMでグラフを構築） &
+文書チャンク＋チャンクごとに抽出したトリプル \\
+\textbf{検索の単位} &
+サブグラフ（ノード＋エッジ） &
+コミュニティ要約（global）／エンティティ近傍（local） &
+チャンク（トリプルで関連チャンクへ拡張） \\
+\textbf{中核機構} &
+\textbf{PCST}＋soft/hard グラフプロンプト &
+\textbf{コミュニティ検出}（Leiden）と要約，map-reduce 型の回答生成 &
+$m$ hop 拡張＋\textbf{MST} によるフィルタ・整列 \\
+\textbf{強み} &
+コンパクトな根拠サブグラフ &
+コーパス全体に関する質問（大域要約） &
+事実関係で繋がるチャンクを軽量に収集 \\
+\textbf{弱み} &
+グラフが既にあることが前提 &
+索引時のLLMコストが大きい &
+チャンクごとのトリプル抽出が必要 \\
+\bottomrule
+\end{tabular}
+}
+
+\vspace{0.6em}
+\scriptsize
+3つは補完的な方向性を代表する：
+\textbf{(1) KG上のサブグラフ最適化}，\textbf{(2) コミュニティ要約}，\textbf{(3) KGガイドのチャンク拡張}．
+\end{frame}
+
+
+
+% --- Summary ---
+% --- Part 3 summary (rewritten, no repeat of the table) ---
+\begin{frame}{Part 3：まとめ}
+\begin{itemize}
+  \item \textbf{関係をいつ計算するか}が設計の分かれ目：
+        索引時にグラフとして保持する（GraphRAG）か，クエリ時にLLMが反復して導く（IRCoT）か．
+  \vspace{0.5em}
+  \item \textbf{グラフの使い方は一つではない：}
+        サブグラフ最適化（G-Retriever, KG$^{2}$RAG），コミュニティ要約（Microsoft GraphRAG）．
+        「クエリグラフ $\rightarrow$ PCST/MST」はその一つの型である．
+  \vspace{0.5em}
+  \item \textbf{索引の品質とコスト}が実用上のボトルネック：
+        抽出誤りがノイズになり，LLMトークンが構築時間を支配する．
+  \vspace{0.5em}
+  \item その結果，\textbf{粗いグラフを安く作り，スコア伝播で段落を選ぶ}流れが強まっている（$\rightarrow$ Part 4）．
+\end{itemize}
+\end{frame}
+
+
+
+% =====================
+% Part 4: Research Directions of GraphRAG (2026-12 update)
+% =====================
+\section{Part 4: GraphRAGの研究方向}
+
+% --- Section Opener ---
+\begin{frame}[standout]
+Part 4: 研究方向（2026年版）\\ PPRによる連想検索・潜在空間でのRAG・記憶管理
+\end{frame}
+
+% =========================================================
+% Landscape (updated)
+% =========================================================
+\begin{frame}{GraphRAG研究の全体像（2026年版）}
+\small
+
+\textbf{主張：}
+検索パイプライン（G-Retriever，Microsoft GraphRAG，KG$^{2}$RAG）は進展したが，
+GraphRAGが通常RAGを下回る場面も多いと報告されている~\cite{xiang2026whengraphs}．
+2025--2026年の研究は，\textbf{グラフをどう作り，どう辿り，どこで推論するか}を設計し直している．
+
+\vspace{0.3em}
+\textbf{本パートの構成：} まず\textbf{根本課題}を精度・効率の2軸で整理し，次に3つの\textbf{動向}を紹介する．
+
+\mypause
+\vspace{0.4em}
+\begin{columns}[t,onlytextwidth]
+  \begin{column}{0.32\linewidth}
+    \begin{block}{\footnotesize 動向1：PPRによる連想検索}
+    \scriptsize
+    サブグラフ最適化（PCST/MST）から，グラフ上の\textbf{スコア伝播}へ．\\[2pt]
+    HippoRAG~\cite{hipporag2024}，HippoRAG 2~\cite{hipporag2_2025}
+    \end{block}
+  \end{column}
+  \begin{column}{0.32\linewidth}
+    \begin{block}{\footnotesize 動向2：潜在空間でのRAG}
+    \scriptsize
+    思考・サブクエリをテキストで生成せず，\textbf{連続的な潜在空間}で推論と検索を行う．\\[2pt]
+    LatentRAG~\cite{latentrag2026}
+    \end{block}
+  \end{column}
+  \begin{column}{0.32\linewidth}
+    \begin{block}{\footnotesize 動向3：RAG＝記憶管理}
+    \scriptsize
+    RAGを\textbf{長期記憶}として捉え直す．LLM対話の記憶管理と課題を共有．\\[2pt]
+    Mem0~\cite{mem0_2025}，Zep~\cite{zep2025} など
+    \end{block}
+  \end{column}
+\end{columns}
+
+\end{frame}
+
+
+\begin{frame}{GraphRAG：精度指向の根本課題}
+\footnotesize
+\vspace{-0.5em}
+\textbf{問い：}  
+\textit{なぜ現行GraphRAGは，KGとLLMの意味・構造一貫性や検証可能な推論を保証しにくいのか？}
+
+\vspace{-0.5em}
+\textbf{1. 意味整合（Semantic Alignment）問題}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item KGは\textbf{構造的隣接}を表現する一方，LLMは\textbf{意味埋め込み空間}で動く；\textbf{表現が本質的に整合しない}~\cite{han2024retrieval-augmented-generation-graphs, peng2024graphrag-survey}.
+  \item \textbf{Open：} 意味と構造の両方を保つように，\textbf{KG埋め込みとLLM埋め込みをどう整合}させるか~\cite{peng2024graphrag-survey}？
+\end{itemize}
+
+\mypause
+\vspace{-0.5em}
+\textbf{2. 合成性崩壊（Compositionality Collapse）}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item \textbf{グラフをトリプル列（A $\!\rightarrow\!$ B $\!\rightarrow\!$ C）にシリアライズすると，multi-hop依存とパス一貫性が壊れる}~\cite{han2024retrieval-augmented-generation-graphs}. これはLLMではなく\textbf{シリアライズに伴う構造損失}に起因し，グラフ拡張戦略が必要となる~\cite{peng2024graphrag-survey}.
+  \item \textbf{Open：} 合成構造を保ったまま\textbf{グラフをどうシリアライズ}するか~\cite{peng2024graphrag-survey}？
+\end{itemize}
+
+\mypause
+\vspace{-0.5em}
+\textbf{3. 検証可能性（Verifiability）不足}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item \textbf{生成回答が取得サブグラフを真に反映している保証機構がない}~\cite{zehtabi2025explainable-kg-rag}.
+  \item \textbf{Open：} 生成テキストと推論サブグラフの\textbf{構造的一貫性}をどう測るか？
+\end{itemize}
+
+\end{frame}
+
+
+\begin{frame}{GraphRAG：効率指向の根本課題}
+\footnotesize
+
+\textbf{問い：}  
+\textit{最小限だが十分な根拠を保ちつつ，スケーラブルな検索と推論をどう実現するか？}
+
+\textbf{4. 探索計算量 vs. 根拠最小性}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item \textbf{探索を狭めれば高速だが重要根拠を落とすリスク}があり，広げるとmulti-hop経路が組合せ爆発（しばしば指数）する~\cite{peng2024graphrag-survey,saxena2020embedkgqa,yang2023complexqa-beam}.  
+  \item \textbf{Open：} 完全性と効率を両立する\textbf{“最小だが十分”なサブグラフ}をどう同定するか？
+\end{itemize}
+
+\mypause
+\textbf{5. コンテキスト予算配分}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item  \textbf{限られたコンテキスト}のため，ノード・エッジ・文章の選別が不可避~\cite{borgeaud2022retro}.  
+  \item 構造的重要度・言語関連度・推論利得のバランスを取った最適パッキングが必要~\cite{shi2024replug,han2024tokenbudget}.  
+  \item \textbf{Open：} 厳しい予算制約下で，トークン配分を決める\textbf{グラフ指向ポリシー}をどう学習するか？
+\end{itemize}
+
+\mypause
+\textbf{6. グラフ構築コストとドリフト}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item \textbf{大規模KGの構築・更新は高コスト}であり，時間的／意味的ドリフトに脆弱~\cite{liu2024fastckge,yan2021dynamickgalign}.  
+  \item \textbf{Open：} 進化するGraphRAGのために，\textbf{ドリフト耐性}と\textbf{コスト上限}を両立するKG更新の枠組みをどう設計するか？
+\end{itemize}
+
+\end{frame}
+
+
+% =========================================================
+% Trend 1 (1/3): HippoRAG
+% =========================================================
+\begin{frame}{動向1 (1/3)：HippoRAG --- Personalized PageRank による連想検索}
+\scriptsize
+\textbf{着想：} 人の長期記憶の\textbf{海馬索引理論}．新皮質＝LLM，海馬傍回＝検索エンコーダ，海馬＝\textbf{KG＋Personalized PageRank（PPR）}に対応させる~\cite{hipporag2024}．
+
+\vspace{0.2em}
+\begin{columns}[T,totalwidth=\linewidth]
+\begin{column}{0.55\linewidth}
+\textbf{オフライン索引}
+\vspace{-0.4em}
+\begin{itemize}\scriptsize
+  \item LLMの OpenIE でトリプルを抽出し\textbf{スキーマレスKG}を構築．埋め込みが近い名詞句に\textbf{同義語エッジ}を追加．
+\end{itemize}
+\textbf{オンライン検索}
+\vspace{-0.4em}
+\begin{enumerate}\scriptsize
+  \item 質問から固有表現を抽出し，KGノードにリンク（\textbf{シード}）．
+  \item シードを再出発分布 $\mathbf{s}$ として \textbf{PPR} を実行：
+        $\boldsymbol{\pi} = \alpha\,\mathbf{s} + (1-\alpha)\,P^{\top}\boldsymbol{\pi}$
+  \item ノードのスコアをパッセージへ集約し，上位パッセージをLLMへ．
+\end{enumerate}
+\textbf{ポイント}
+\vspace{-0.4em}
+\begin{itemize}\scriptsize
+  \item 複数シードに\textbf{同時に近い}ノード（＝bridge entity）のスコアが高い．\textbf{1回の検索}でマルチホップ．
+  \item 反復検索（IRCoT）と同等以上で，10--20倍低コスト・6--13倍高速．
+\end{itemize}
+\end{column}
+
+\begin{column}{0.45\linewidth}
+\centering
+\begin{tikzpicture}[
+  font=\tiny,
+  n/.style={circle, draw=black!50, minimum size=0.82cm, inner sep=0pt, align=center},
+  e/.style={thin, black!45}
+]
+  \node[n, fill=blue!55, text=white, draw=blue!70!black, thick]   (st) at (0,0)      {Stanford};
+  \node[n, fill=blue!55, text=white, draw=blue!70!black, thick]   (al) at (4.6,0)    {Alzhei-\\mer's};
+  \node[n, fill=orange!75, draw=orange!90!black, line width=1.2pt] (th) at (2.3,-0.2) {Prof.\\Thomas};
+  \node[n, fill=orange!12] (p2) at (0.5,-1.7)  {Prof.\ B};
+  \node[n, fill=orange!12] (p3) at (-0.9,-1.2) {Prof.\ C};
+  \node[n, fill=orange!12] (r2) at (4.1,-1.7)  {研究者 D};
+  \node[n, fill=orange!12] (r3) at (5.5,-1.2)  {研究者 E};
+  \node[n, fill=orange!5]  (x1) at (2.3,-2.1)  {\dots};
+  \draw[e] (st)--(th) (al)--(th) (st)--(p2) (st)--(p3) (al)--(r2) (al)--(r3) (p2)--(x1) (r2)--(x1);
+  \node[blue!70!black]   at (0,0.62)   {シード};
+  \node[blue!70!black]   at (4.6,0.62) {シード};
+  \node[orange!90!black] at (2.3,0.45) {PPRスコア最大};
+\end{tikzpicture}
+
+\vspace{0.2em}
+{\tiny 質問例~\cite{hipporag2024}：``Which Stanford professor works on the neuroscience of Alzheimer's?''\\
+色の濃さ＝PPRスコア．2つのシードの両方に繋がるノードに確率が集まる．\\
+\textbf{説明動画：}\href{\demovideobase/demo2_ja.mp4}{OnizukaLab/GraphRAG-tutorial/videos/demo2\_ja.mp4}}
+\end{column}
+\end{columns}
+\end{frame}
+
+% =========================================================
+% Trend 1 (2/3): HippoRAG 2
+% =========================================================
+\begin{frame}{動向1 (2/3)：HippoRAG 2 --- RAGから「記憶」へ}
+\scriptsize
+\textbf{問題意識：} グラフ系RAGは連想・sense-makingを改善したが，\textbf{単純な事実QAでは標準RAGを大きく下回る}~\cite{hipporag2_2025}．
+
+\vspace{-0.2em}
+\textbf{HippoRAGからの改良点}（ICML 2025）
+\vspace{-0.4em}
+\begin{enumerate}\scriptsize
+  \item \textbf{パッセージノードの統合：} 各パッセージをノードとしてKGに入れ，抽出元の名詞句と ``contains'' エッジで接続（疎な概念と密な文脈の統合）．
+  \item \textbf{Query-to-triple リンク：} 質問の固有表現をノードに当てるのではなく，\textbf{質問全体をトリプルに照合}する．
+  \item \textbf{Recognition memory：} 検索したトリプルをLLMがフィルタし，無関係なシードを除く．
+  \item \textbf{PPR：} フィルタ後の名詞句ノード＋パッセージノードをシードとし（重み係数で両者を調整），PPRスコアでパッセージを順位付け．
+\end{enumerate}
+
+\vspace{-0.6em}
+\centering
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.92}
+\begin{tabular}{l cc cccc c c}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Factual}} & \multicolumn{4}{c}{\textbf{Associativity}} & \textbf{Sense-making} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-7}\cmidrule(lr){8-8}
+\textbf{QA F1} & NQ & PopQA & MuSiQue & 2Wiki & HotpotQA & LV-Eval & NarrativeQA & \textbf{Avg} \\
+\midrule
+NV-Embed-v2（標準RAG） & 61.9 & 55.7 & 45.7 & 61.5 & 75.3 & 9.8 & 25.7 & 57.0 \\
+RAPTOR         & 50.7 & \textbf{56.2} & 28.9 & 52.1 & 69.5 & 5.0 & 21.4 & 48.8 \\
+GraphRAG       & 46.9 & 48.1 & 38.5 & 58.6 & 68.6 & 11.2 & 23.0 & 49.6 \\
+HippoRAG       & 55.3 & 55.9 & 35.1 & \textbf{71.8} & 63.5 & 8.4 & 16.3 & 53.1 \\
+\textbf{HippoRAG 2} & \textbf{63.3} & \textbf{56.2} & \textbf{48.6} & 71.0 & \textbf{75.5} & \textbf{12.9} & \textbf{25.9} & \textbf{59.8} \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.2em}
+\raggedright
+{\tiny 文献~\cite{hipporag2_2025} Table 2 より抜粋（リーダ：Llama-3.3-70B）．要点：\textbf{3種の記憶タスクすべてで標準RAGを上回る}．}
+\end{frame}
+
+% =========================================================
+% Trend 1 (3/3): Subgraph optimization vs PPR
+% =========================================================
+\begin{frame}{動向1 (3/3)：サブグラフ最適化 vs. スコア伝播}
+\scriptsize
+\centering
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.16\linewidth}
+                                 >{\raggedright\arraybackslash}X
+                                 >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{観点} & \textbf{サブグラフ最適化（Part 3）} & \textbf{スコア伝播（PPR）} \\
+\midrule
+代表 & G-Retriever（PCST），KG$^{2}$RAG（MST） & HippoRAG，HippoRAG 2，LinearRAG（重要度集約） \\
+検索の出力 & \textbf{連結サブグラフ}（根拠パスが明示的） & ノード／パッセージの\textbf{スコア順位}（パスは暗黙） \\
+LLMへの入力 & トリプル列・グラフ埋め込み & 元のパッセージ（原文） \\
+強み & 説明可能性，コンパクトな根拠 & 原文を保持，ノイズの多いKGに頑健，単一ステップでマルチホップ \\
+弱み & KG品質とシリアライズに依存 & 根拠パスの提示が弱い，グラフ規模に応じた反復計算 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.4em}
+\raggedright
+\textbf{未解決の課題（データベース的観点）}
+\vspace{-0.4em}
+\begin{itemize}\scriptsize
+  \item \textbf{スケール：} コーパス全体のグラフ上でのPPR反復は，グラフが大きくなるほど重い．
+        局所的な push 型近似や，クエリに関連する部分グラフへの限定，結果のキャッシュ・索引化が鍵．
+  \item \textbf{更新：} 文書の追加・削除に対して，グラフとPPRスコアを\textbf{増分的に}維持できるか．
+  \item \textbf{説明：} スコア伝播の結果から，どの経路が効いたかを後付けで復元できるか（Part 3 の手法との統合）．
+\end{itemize}
+\end{frame}
+
+% =========================================================
+% Trend 2 (1/2): LatentRAG
+% =========================================================
+\begin{frame}{動向2 (1/2)：LatentRAG --- 潜在空間で推論と検索を行う}
+\scriptsize
+\textbf{背景：} 単一ステップRAGは複雑な質問に弱い．複数回検索する \textbf{agentic RAG} は強いが，
+\textbf{思考（thought）とサブクエリを自然言語で逐次生成}するため遅い~\cite{latentrag2026}．
+
+\vspace{0.2em}
+\centering
+\resizebox{0.92\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\tiny,
+  box/.style={draw, rounded corners=2pt, thick, align=center, minimum height=0.62cm, inner sep=3pt},
+  llm/.style={box, fill=blue!10},
+  txt/.style={box, fill=gray!12, draw=gray!70},
+  lat/.style={box, fill=orange!25, draw=orange!90!black},
+  ret/.style={box, fill=green!15, draw=green!45!black},
+  ar/.style={-Latex, thick}
+]
+  % explicit agentic RAG
+  \node[anchor=east, font=\scriptsize\bfseries] at (-0.3,0) {明示的 agentic RAG};
+  \node[llm] (a1) at (0.7,0) {LLM};
+  \node[txt] (a2) at (3.2,0) {思考テキスト\\（数十〜数百トークン）};
+  \node[txt] (a3) at (6.4,0) {サブクエリ\\テキスト};
+  \node[ret] (a4) at (8.9,0) {Retriever};
+  \node[txt] (a5) at (11.0,0) {文書};
+  \draw[ar] (a1)--(a2); \draw[ar] (a2)--(a3); \draw[ar] (a3)--(a4); \draw[ar] (a4)--(a5);
+  \draw[ar, gray!70] (a5.north) -- ++(0,0.42) -| node[pos=0.25, above, gray!70!black]{ステップごとに繰り返し} (a1.north);
+
+  % latent
+  \node[anchor=east, font=\scriptsize\bfseries] at (-0.3,-1.55) {LatentRAG};
+  \node[llm] (b1) at (0.7,-1.55) {LLM};
+  \node[lat] (b2) at (3.2,-1.55) {latent thought\\トークン};
+  \node[lat] (b3) at (6.4,-1.55) {latent subquery\\トークン};
+  \node[ret] (b4) at (8.9,-1.55) {Retriever};
+  \node[txt] (b5) at (11.0,-1.55) {文書};
+  \draw[ar] (b1)--(b2); \draw[ar] (b2)--(b3); \draw[ar] (b3)--(b4); \draw[ar] (b4)--(b5);
+  \node[orange!90!black, anchor=east] at (6.0,-2.25) {隠れ状態から1回の forward pass で生成（テキスト生成なし）};
+  \node[anchor=west] (dec) at (7.2,-2.85) {並列 latent decoder：latent トークンを自然言語へ復元（透明性）};
+  \draw[ar, dashed, orange!90!black] (b3.south) |- (dec.west);
+\end{tikzpicture}}
+
+\vspace{0.1em}
+\raggedright
+\textbf{仕組み}（NeurIPS 2026）
+\vspace{-0.4em}
+\begin{itemize}\scriptsize
+  \item 推論と検索を，離散的な言語空間から\textbf{連続的な潜在空間（latent space）}へ移す．
+  \item LLMと dense retriever を潜在空間で\textbf{整合（alignment）}させ，latent subquery トークンで直接検索．LLMと検索器を\textbf{end-to-end で同時最適化}．
+  \item 7つのベンチマークで明示的 agentic RAG と同等の性能，\textbf{推論レイテンシを約90\%削減}~\cite{latentrag2026}．
+\end{itemize}
+\end{frame}
+
+% =========================================================
+% Trend 2 (2/2): related work and implications
+% =========================================================
+\begin{frame}{動向2 (2/2)：関連研究と GraphRAG への示唆}
+\footnotesize
+\textbf{関連研究}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item \textbf{LAnR}~\cite{lanr2026}：単一のLLMが文書エンコード・検索・生成を自身の潜在空間で行う．
+        特殊トークン \texttt{[PRED]} の隠れ状態を検索ベクトルとし，軽量MLPが「根拠が十分か」を判定して検索を打ち切る
+        （回答トークンのエントロピーが十分性の手掛かり）．
+  \item \textbf{Coconut}~\cite{coconut2024}：連続潜在空間での推論（検索は伴わない）．LatentRAG はこれを検索まで拡張した位置づけ．
+  \item \textbf{G-Retriever の soft prompt}~\cite{gretriever2024}：グラフ埋め込みをLLMに注入する．
+        「グラフ $\rightarrow$ 潜在空間」の\textbf{入力側}は既に存在する．
+\end{itemize}
+
+\mypause
+\vspace{-0.2em}
+\begin{block}{GraphRAG にとっての問い（本チュートリアルの見解）}
+\scriptsize
+\begin{enumerate}
+  \item \textbf{潜在クエリでグラフを辿れるか：} bridge entity をテキストとして生成せず，潜在表現のままKG上のホップ／PPRのシードに使えるか．
+  \item \textbf{説明可能性とのトレードオフ：} GraphRAGの長所は根拠パスの明示．潜在化で失われる透明性を，latent decoder やサブグラフ提示で補えるか．
+  \item \textbf{意味整合問題への一つの解：} 精度課題1（KG埋め込みとLLM埋め込みの不整合）は，検索器とLLMの\textbf{同時学習}で緩和できる可能性．
+\end{enumerate}
+\end{block}
+\end{frame}
+
+% =========================================================
+% Trend 3 (1/2): RAG and memory management
+% =========================================================
+\begin{frame}{動向3 (1/2)：RAG と LLM対話の記憶管理は同じ問題を解いている}
+\scriptsize
+記憶は \textbf{write--manage--read} のループとして定式化される~\cite{du2026memorysurvey}．RAGの索引・更新・検索と一対一に対応する．
+
+\vspace{0.2em}
+\centering
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.13\linewidth}
+                                 >{\raggedright\arraybackslash}X
+                                 >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{段階} & \textbf{RAG / GraphRAG} & \textbf{LLM対話・エージェントの記憶} \\
+\midrule
+\textbf{Write} & 文書 $\rightarrow$ チャンク／KG（\textbf{オフライン一括}索引） & 対話ターン $\rightarrow$ 事実抽出・要約（\textbf{オンライン逐次}） \\
+\textbf{Manage} & 再索引，KG更新，ドリフト対応（効率課題6） & 統合・更新・削除・忘却，矛盾の解消，時間の扱い \\
+\textbf{Read} & ベクトル検索／グラフ検索 $\rightarrow$ コンテキスト & 同じ（語彙・ベクトル・グラフ構造による検索） \\
+\textbf{制約} & コンテキスト予算（効率課題5） & コンテキストウィンドウ（短期）と外部ストア（長期）の使い分け \\
+\textbf{評価} & HotpotQA，MuSiQue など & LoCoMo~\cite{locomo2024}，LongMemEval~\cite{longmemeval2025} など \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.4em}
+\raggedright
+\begin{itemize}\scriptsize
+  \item \textbf{違い：} RAGは read 中心で write は一括．記憶は write／manage が\textbf{継続的}で，古い事実の上書きや時間順序が本質．
+  \item \textbf{HippoRAG 2 の位置づけ}~\cite{hipporag2_2025}：RAGを「LLMの\textbf{非パラメトリックな継続学習}＝長期記憶」と捉え，
+        factual／sense-making／associative の3種の記憶能力で評価する．
+  \item \textbf{帰結：} GraphRAGの技術（KG構築，bridge entity の探索，PPR）は，そのまま対話記憶の検索に転用できる．
+\end{itemize}
+\end{frame}
+
+% =========================================================
+% Trend 3 (2/2): memory systems
+% =========================================================
+\begin{frame}{動向3 (2/2)：代表的な記憶システムとグラフ}
+\scriptsize
+\centering
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.0}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.20\linewidth}
+                                 >{\raggedright\arraybackslash}p{0.20\linewidth}
+                                 >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{システム} & \textbf{格納構造} & \textbf{特徴} \\
+\midrule
+MemGPT~\cite{memgpt2023} & 階層（main context＋外部ストア） & OSの仮想記憶に倣い，関数呼び出しでコンテキストと外部ストアの間を出し入れする． \\
+Mem0~\cite{mem0_2025} & ベクトル（グラフ版 Mem0$^g$） & 対話から事実を抽出し，既存記憶に対して ADD／UPDATE／DELETE／NOOP を選ぶ． \\
+Zep / Graphiti~\cite{zep2025} & \textbf{時間付き知識グラフ} & エッジに有効時間を持たせ（bi-temporal），「いつ真だったか」を保持する． \\
+A-MEM~\cite{amem2025} & ノート＋リンクのグラフ & Zettelkasten 式．新しいノートをLLMが既存ノートにリンクし，検索時に近傍へ展開する． \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.1em}
+\raggedright
+{\tiny HippoRAG 2（KG＋PPR，動向1）も同じ系譜．サーベイ：グラフ型エージェント記憶~\cite{yang2026graphmemory}；抽出・管理操作・格納構造・検索機構で整理した統一フレームワークと実験比較（PVLDB）~\cite{wu2026memorypvldb}．}
+
+\vspace{-0.5em}
+\mypause
+\begin{block}{データベース研究者への課題}
+\scriptsize
+\begin{itemize}
+  \item \textbf{更新を含む記憶：} 追加だけでなく上書き・削除・忘却をどう一貫して扱うか（バージョン，時制，矛盾の解消）．
+  \item \textbf{増分索引：} 対話のたびに伸びるグラフに対し，索引とスコア（PPR等）を増分維持できるか．
+  \item \textbf{統一的な評価：} 文書QA（HotpotQA等）と対話記憶（LoCoMo等）を同じ枠組みで比較できるか．
+\end{itemize}
+\end{block}
+\end{frame}
+
+
+% --- NEW: evolving knowledge / incremental updates ---
+\begin{frame}{補足：時間変化する知識と増分更新}
+\footnotesize
+\textbf{問題：} 多くのGraphRAGは\textbf{静的なコーパス}を前提とし，文書が追加されるたびにグラフ全体の再構築が必要になる~\cite{erarag2025}．
+事実も時間とともに変わる（効率課題6）．
+
+\vspace{-0.2em}
+\textbf{1. 増分更新（再構築を避ける）}
+\vspace{-0.4em}
+\begin{itemize}\footnotesize
+  \item \textbf{LightRAG}~\cite{lightrag2024}：新文書から得たノード・エッジを既存グラフに\textbf{和集合}として併合．
+  \item \textbf{EraRAG}~\cite{erarag2025}：超平面LSHでコーパスを分割した多層グラフ．新文書は\textbf{局所的に挿入}し，
+        更新時間とトークン消費を最大で1桁削減と報告．
+\end{itemize}
+
+\mypause
+\vspace{-0.2em}
+\textbf{2. 時間を明示的に扱う}
+\vspace{-0.4em}
+\begin{itemize}\footnotesize
+  \item \textbf{TG-RAG}~\cite{tgrag2025}：関係エッジに\textbf{タイムスタンプ}を持つ時間付きKGと，階層的な時間グラフ（時間ノードごとの要約）の2層．
+        更新時は新しい時間ノードとその祖先の要約だけを生成．
+  \item \textbf{T-GRAG}~\cite{tgrag_mm2025}：時間的に矛盾・重複する知識の検索．\textbf{Zep}~\cite{zep2025}（動向3）：対話記憶でも時間付きグラフ．
+\end{itemize}
+
+\mypause
+\vspace{-0.2em}
+\begin{block}{データベース的に見ると}
+\scriptsize
+マテリアライズドビューの増分保守，時制データベース，バージョン管理と同じ問題構造．
+グラフ・要約・PPRスコアという\textbf{派生データをどこまで増分維持できるか}が問われる．
+\end{block}
+\end{frame}
+
+
+\begin{frame}{結論：GraphRAGの今後}
+\small
+
+\textbf{1. 本チュートリアルで扱った内容}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+  \item \textbf{Part 1-2：} GraphRAGの必要性（bridge entity を辿る検索）；4つの質問タイプ，ベンチマークと評価指標．
+  \item \textbf{Part 3：} サブグラフ最適化（G-Retriever, KG$^{2}$RAG），コミュニティ要約（Microsoft GraphRAG），反復検索との違い，索引の品質とコスト．
+  \item \textbf{Part 4：} 根本課題（精度と効率）と3つの動向：\textbf{PPRによる連想検索}，\textbf{潜在空間でのRAG}，\textbf{RAGと記憶管理の共通性}．
+\end{itemize}
+
+\mypause
+\vspace{-0.3em}
+\textbf{2. データベース研究者にとっての問い}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+  \item \textbf{索引：} 粗いグラフを安く作り，品質をどう担保するか．
+  \item \textbf{問合せ処理：} PPR・サブグラフ探索を，大規模グラフ上でどう局所化・再利用するか．
+  \item \textbf{更新：} グラフ・要約・スコアという派生データを，どこまで増分維持できるか．
+\end{itemize}
+
+\mypause
+\vspace{-0.3em}
+\textbf{最終メッセージ：}
+\textcolor{red}{GraphRAGは「検索」から「記憶」へ広がりつつある．索引・更新・問合せ最適化を扱うデータベース研究者にとって，ますます魅力的な研究領域である．}
+
+\end{frame}
+
+
+
+\begin{frame}[allowframebreaks]{参考文献}
+  \printbibliography
+\end{frame}
+
+\begin{longversion}
+% --- Appendix Title Slide ---
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\Huge \textbf{付録}} \\[6pt]
+  \vfill
+\end{frame}
+
+% =========================================================
+% Structural Analysis of DBpedia (Rossanez et al., KEOD 2023)
+% =========================================================
+\begin{frame}{DBpediaの構造解析}
+\footnotesize
+
+\textbf{観察：}  
+DBpediaは \textbf{heavy-tailed} だが厳密な \textbf{scale-free} ではない次数分布を示す~\cite{rossanez2023kgcomplex}.
+
+\begin{itemize}\scriptsize
+  \item in/out次数の頻度は指数的に減少し，  
+        ほとんどのノードは $\le$10 のリンクしか持たず，ハブは事実上ほぼ存在しない．
+  \item 尾が短いことは，ハブ支配ではなく \textbf{疎なネットワーク} であることを示唆する．
+  \item 低いクラスタ係数は，DBpediaが small-world 性を弱くしか示さないことを示唆する．
+\end{itemize}
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.8\linewidth]{figs/DBPedia.png}
+\end{figure}
+
+\end{frame}
+\end{longversion}
+
+
+\end{document}

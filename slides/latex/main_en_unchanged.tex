@@ -1,0 +1,1456 @@
+% =====================================================================
+% GraphRAG Tutorial: Extended Beamer Slides (Emerald Deep Green Theme)
+% Author: Makoto Onizuka (Big Data & Graph AI Lab, Osaka University)
+% Date: October 2025
+% =====================================================================
+
+\documentclass[aspectratio=169]{beamer}
+
+% === Beamer Theme ===
+\usetheme[numbering=fraction,progressbar=frametitle]{metropolis}
+%\metroset{sectionpage=progressbar, subsectionpage=none}
+\metroset{sectionpage=none, subsectionpage=none}
+
+% === Font & Package Setup ===
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[scaled=0.92]{inconsolata}
+\usefonttheme{professionalfonts}
+
+\usepackage{array,booktabs,tabularx,multirow,graphicx,amsmath,amssymb,tikz}
+\usetikzlibrary{arrows.meta, fit, positioning, shapes.geometric}
+%\usetikzlibrary{fit,positioning}
+
+% --- long version の表示切り替えスイッチ ---
+\newif\iflongversion
+% ↓ ここを切り替えるだけ！
+%\longversiontrue     % 長い版を表示する
+\longversionfalse   % 長い版を省略する
+
+% --- longversion 環境の定義 ---
+\usepackage{environ}
+\NewEnviron{longversion}{
+  \iflongversion
+    \BODY
+  \fi
+}
+
+% === Custom Color Palette (Emerald Deep Green) ===
+\definecolor{customGreen}{RGB}{0,80,60}           % Deep Emerald Green
+\definecolor{customLightGreen}{RGB}{220,240,230}  % Soft Mint Background
+\definecolor{customAccent}{RGB}{40,150,120}       % Bright Emerald Accent
+
+% === Beamer Color Configuration ===
+\setbeamercolor{frametitle}{bg=customGreen, fg=white}
+\setbeamercolor{progress bar}{fg=customAccent, bg=customLightGreen}
+\setbeamercolor{structure}{fg=customAccent}
+\setbeamercolor{title separator}{fg=customAccent}
+\setbeamercolor{block title}{bg=customGreen, fg=white}
+\setbeamercolor{block body}{bg=customLightGreen!40, fg=black}
+\setbeamercolor{background canvas}{bg=customLightGreen!15} % soft mint background
+
+% === Standout (Section Opener) ===
+\setbeamercolor{standout}{bg=customGreen, fg=white}
+
+% === Hyperlink Colors ===
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=customAccent,
+  urlcolor=customAccent,
+  citecolor=customAccent
+}
+
+% === Bibliography (biblatex + biber) ===
+\usepackage[
+  backend=biber,
+  style=ieee,
+  maxbibnames=99
+]{biblatex}
+\addbibresource{related.bib}
+
+% --- Tiny bibliography styling ---
+\renewcommand*{\bibfont}{\scriptsize}
+\AtBeginBibliography{\scriptsize}
+
+\setbeamerfont{bibliography item}{size=\scriptsize}
+\setbeamerfont{bibliography entry author}{size=\scriptsize}
+\setbeamerfont{bibliography entry title}{size=\scriptsize}
+\setbeamerfont{bibliography entry location}{size=\scriptsize}
+\setbeamerfont{bibliography entry note}{size=\scriptsize}
+
+% spacing tweaks (optional)
+\setlength{\bibitemsep}{0.2em}
+\setlength{\bibnamesep}{0em}
+\setlength{\bibinitsep}{0em}
+
+% === Animation Settings ===
+\setbeamercovered{dynamic}  % Smooth fade-in animation
+\newcommand{\mypause}{}     % Define as no-op for optional pausing
+%\newcommand{\mypause}{\pause}     % Define as no-op for optional pausing
+
+% === Title Info ===
+\title{GraphRAG from Foundations to Open Directions}
+\author{Makoto Onizuka\\Big Data \& Graph AI Laboratory, The University of Osaka}
+\date{October 2025}
+
+
+\begin{document}
+
+% =====================
+% Global Title Slide
+% =====================
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% --- Updated Outline (Fully Consistent with Current Part 1-4) ---
+\begin{frame}{Outline}
+\small
+\begin{itemize}
+
+  \item \textbf{Part 1: Motivation and Foundations}  
+        \begin{itemize}\scriptsize
+          \item Limitations of LLMs motivating retrieval-augmented reasoning  
+          \item From RAG to GraphRAG: leveraging \textbf{relations and structure}  
+          %\item Illustrative example: drug-protein-disease reasoning graph
+        \end{itemize}
+        \vspace{0.4em}
+
+  \item \textbf{Part 2: Question Types and Benchmarks}  
+        \begin{itemize}\scriptsize
+          \item Four representative reasoning types for GraphRAG tasks  
+          \item Benchmarks: HotpotQA, MuSiQue, MetaQA, CWQ, etc.  
+          %\item Why \textbf{HotpotQA} remains the de facto benchmark for explainability
+        \end{itemize}
+        \vspace{0.4em}
+
+  \item \textbf{Part 3: Core Systems and Processing Flow}  
+        \begin{itemize}\scriptsize
+          \item Main pipeline: Query $\rightarrow$ Subgraph $\rightarrow$ Prompt $\rightarrow$ LLM  
+          \item Graph optimization via G-PCST / MST for evidence alignment  
+          \item Representative systems: \textbf{G-Retriever}, \textbf{Microsoft GraphRAG}, \textbf{KG2RAG}
+        \end{itemize}
+        \vspace{0.4em}
+
+  \item \textbf{Part 4: Research Directions:  Accuracy and Efficiency}  
+        \begin{itemize}\scriptsize
+          \item \textbf{Accuracy:} semantic-structural alignment, compositional reasoning, verifiability  
+          \item \textbf{Efficiency:} minimal-evidence search, context budgeting, drift-resilient KG updates  
+          \item \textbf{Future Works:}  
+                (1) Decoupling factual memory from reasoning,  
+                (2) Meta-reasoner for adaptive GraphRAG usage,  
+                (3) Database-style acceleration and indexing
+        \end{itemize}
+
+\end{itemize}
+\end{frame}
+
+
+
+
+% =====================
+% Part 1: Motivation & Basics
+% =====================
+\section{Part 1: Motivation \& Basics}
+
+% --- Part 1 Section Opener ---
+\begin{frame}[standout]
+Part 1: Why GraphRAG \\ Motivation and RAG vs GraphRAG
+\end{frame}
+
+% --- Motivation: Why GraphRAG Matters ---
+\begin{frame}{Why GraphRAG Matters}
+\begin{itemize}
+  \item Large Language Models (LLMs) are powerful but face significant limitations.
+  \begin{itemize}
+    \item \textbf{Increasing the number of parameters} improves reasoning ability but is costly and unsustainable.
+    \item LLMs struggle to access \textbf{latest information} or \textbf{enterprise data} that are not part of their training corpus.
+    \item Retraining or fine-tuning LLMs for each update is impractical in real-world settings.
+  \end{itemize}
+  \item Therefore, a new paradigm \textbf{Retrieval-Augmented Generation (RAG)} has emerged to overcome these issues.
+\end{itemize}
+\end{frame}
+
+
+% --- Applications of GraphRAG across Domains (Concise Version) ---
+\begin{frame}{Applications of GraphRAG across Domains}
+\footnotesize
+
+GraphRAG serves as a unified paradigm linking structured knowledge and LLM reasoning across law, medicine, and enterprise.
+
+\vspace{-0.5em}
+\textbf{1. Legal Reasoning:  Legal Fact GraphRAG (EMNLP 2025)~\cite{li2025legalfact}}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item \textbf{GraphDB:} Represents statutes, precedents, and case evidence as \textit{legal fact graphs}.  
+  \item \textbf{Method:} Introduces an intermediate stage that \textbf{derives legal facts from evidence} 
+        before predicting legal judgment, and retrieves relevant statutes via graph reasoning.  
+  \item \textbf{Impact:} Improves interpretability and factual consistency by explicitly modeling legal fact inference.
+\end{itemize}
+
+\mypause
+\vspace{-0.5em}
+\textbf{2. Medical / Bioinformatics:  MedGraphRAG (ACL 2025)~\cite{medicalgraphrag2025}}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item \textbf{GraphDB:} Biomedical triples (disease-protein-drug) integrated with PubMed and ontology data.  
+  \item \textbf{Method:} Triple-based retrieval with \textbf{global-local “U-Retrieval”} balancing precision and contextual depth.  
+  \item \textbf{Impact:} Enables fact-grounded, interpretable reasoning in clinical question answering.
+\end{itemize}
+
+\mypause
+\vspace{-0.5em}
+\textbf{3. Enterprise / Industry:  GraphRAG in the Wild (Semantic Web J. 2024)~\cite{graphragwild2025}}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item \textbf{GraphDB:} Internal documents, policies, workflows, and customer relations represented as enterprise KGs.  
+  \item \textbf{Method:} Hybrid graph-text retrieval integrates LLMs with knowledge bases for business QA and compliance.  
+  \item \textbf{Impact:} Enhances explainability and reliability in enterprise search and decision support.
+\end{itemize}
+
+%\vspace{0.5em}
+%\textbf{Overall Insight:}  
+%GraphRAG serves as a unified paradigm linking structured knowledge and LLM reasoning across law, medicine, and enterprise.
+
+\end{frame}
+
+
+
+% --- From LLM to RAG ---
+\begin{frame}{From LLM to RAG: Externalizing Knowledge}
+\begin{block}{Key Idea}
+Store facts and documents in a database rather than inside model parameters.
+\end{block}
+%\vspace{0.5em}
+\begin{itemize}
+  \item RAG \textbf{reduces the dependency on large parameters} by retrieving \textbf{factual data from external sources}.
+  \item Databases (vector DBs, document DBs) manage facts and \textbf{updates efficiently}.
+  \item Enables using up-to-date information and private corporate data \textbf{without retraining} the LLM.
+\end{itemize}
+%\vspace{0.5em}
+\mypause
+\textbf{Benefits:}
+\begin{itemize}
+  \item Smaller models with better factual grounding.
+  \item Easy updates via database maintenance.
+  \item Enhanced explainability via traceable evidence.
+\end{itemize}
+\end{frame}
+
+% --- Limitation of Vanilla RAG ---
+\begin{frame}{Limitation of Vanilla RAG}
+\begin{itemize}
+  \item RAG treats documents as independent units: it ignores relationships among entities.
+  \begin{itemize}
+      \item This leads to redundant or inconsistent results across multiple documents.
+  \end{itemize}
+  \item Many real-world problems (e.g., biomedical, legal, scientific) require understanding \textbf{relations among entities.}
+  \begin{itemize}
+    \item \textbf{Example:} To answer \emph{"Which drugs interact with proteins linked to Alzheimer's disease?"}, one must traverse relations in a knowledge graph.
+  \end{itemize}
+\end{itemize}
+\vspace{0.8em}
+
+Hence: GraphRAG extends RAG by \textbf{modeling relationships explicitly.}
+\end{frame}
+
+% --- What is GraphRAG? (clean layout, labeled data flow) ---
+\begin{frame}{What is GraphRAG?}
+\small
+\begin{itemize}
+  \item GraphRAG integrates \textbf{knowledge graphs (KGs)} with LLMs.
+  \begin{itemize}
+      \item GraphRAG \textbf{translates} a user query into a \textbf{graph query}.
+      \item It retrieves \textbf{subgraphs} that capture entity relationships and contextual structure.
+      \item These subgraphs are \textbf{textualized/embedded} and provided to the LLM for reasoning.
+  \end{itemize}
+\end{itemize}
+
+\vspace{0.6em}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  node distance=2.1cm,
+  every node/.style={font=\small, align=center},
+  proc/.style={draw, thick, rounded corners, minimum width=2.5cm, minimum height=1.0cm, fill=blue!8},
+  arrow/.style={->, thick, >=Latex},
+  datalabel/.style={midway, above, font=\small, inner sep=2pt, sloped=false}
+]
+
+% --- Processing nodes ---
+\node[proc] (trans) {Graph Query\\Translation};
+\node[proc, right=of trans] (retr) {Subgraph\\Retrieval};
+\node[proc, right=of retr] (conv) {Textualization /\\Embedding};
+\node[proc, right=of conv] (reason) {LLM\\Reasoning};
+
+% --- Invisible anchors for input/output ---
+\node[left=1.4cm of trans] (qin) {};
+\node[right=1.4cm of reason] (qout) {};
+
+% --- Data flow edges ---
+\draw[arrow] (qin) -- (trans) node[datalabel, above=1pt, pos=0.3] {User Query};
+\draw[arrow] (trans) -- (retr) node[datalabel, above] {Graph Query};
+\draw[arrow] (retr) -- (conv) node[datalabel, above] {Retrieved \\ Subgraph};
+\draw[arrow] (conv) -- (reason) node[datalabel, above] {Text / \\ Embedding};
+\draw[arrow] (reason) -- (qout) node[datalabel, above=1pt, pos=0.5] {Answer};
+
+% --- Knowledge graph annotation ---
+\node[below=0.25cm of retr] (kgtext) {\small (Accesses Knowledge Graph)};
+
+% === ドラム缶（Knowledge Graph 図） ===
+\begin{scope}[shift={(retr.south)}, yshift=-1.2cm, scale=1]
+  % --- ドラム缶の形状をゆるくする（縦半径を0.18に調整） ---
+  % 上楕円
+  \draw[thick, fill=gray!10] (0,0) ellipse (1.0cm and 0.18cm);
+  % 側面
+  \draw[thick] (-1.0,0) -- (-1.0,-1.0);
+  \draw[thick] (1.0,0) -- (1.0,-1.0);
+  % 下楕円（後ろ側を破線で隠す）
+  \draw[thick, fill=gray!10] (0,-1.0) ellipse (1.0cm and 0.18cm);
+  % ラベル（白背景で重なりを軽減）
+  \node[fill=white, inner sep=1pt, font=\scriptsize] at (0,-0.5) {Knowledge\\Graph};
+\end{scope}
+
+
+\end{tikzpicture}%
+
+}
+\end{frame}
+
+
+
+% --- RAG vs GraphRAG ---
+\begin{frame}{RAG vs GraphRAG: Key Differences}
+\small
+\begin{table}[h!]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Aspect} & \textbf{RAG} & \textbf{GraphRAG} \\
+\midrule
+Knowledge Source & Documents & Knowledge Graph (from Documents) \\
+Retrieval Unit & Document / Chunk & Entity / Relation / Subgraph \\
+Context Scope &  \textbf{Independent} texts &  \textbf{Interconnected} facts \\
+Reasoning & Semantic similarity & Relational reasoning \\
+Use Case & FAQ, summarization &  \textbf{Multi-hop QA, fact chaining} \\
+\bottomrule
+\end{tabular}
+\end{table}
+%\vspace{0.8em}
+\textbf{Example:}
+\vspace{-0.5em}
+\begin{itemize}\small
+  \item \textbf{RAG:} retrieves \textbf{separate} documents about \emph{drugs} and \emph{diseases}.
+  \item \textbf{GraphRAG:} retrieves the path \textbf{connecting} a \emph{drug} to a \emph{disease} via \emph{proteins}, enabling reasoning.
+\end{itemize}
+\end{frame}
+
+% --- Example Slide ---
+\begin{frame}{Example: Drug-Disease Reasoning}
+\begin{itemize}
+  \item \textbf{Query:} Which \emph{drugs} target \emph{proteins} associated with \emph{Alzheimer's disease}?
+  \item \textbf{RAG:} retrieves independent papers mentioning drugs and Alzheimer.
+  \item \textbf{GraphRAG:} executes a graph query linking drug-protein-disease triples.
+\end{itemize}
+\vspace{0.6em}
+\mypause
+\textbf{GraphRAG Output:}
+\begin{itemize}
+  \item Subgraph highlighting related entities.
+  \item Summarized evidence path: “Drug X inhibits Protein Y, which is linked to Alzheimer pathology.”
+  \item LLM uses this structured evidence for a grounded answer.
+\end{itemize}
+\end{frame}
+
+% --- Part 1 Closing ---
+\begin{frame}{Part 1: Summary}
+\begin{itemize}
+  \item LLMs alone face \textbf{scalability} and \textbf{freshness} concerns.
+  \item RAG externalizes knowledge; \textbf{GraphRAG} adds \textbf{relations and structure} for reasoning.
+  \item GraphRAG retrieves subgraphs/paths as \textbf{structured evidence}, improving grounding and explainability.
+\end{itemize}
+
+\begin{block}{Up Next: Part 2}
+Question types where GraphRAG is effective, and the benchmarks to evaluate them.
+\end{block}
+\end{frame}
+
+% =====================
+% Part 2: Question Types & Benchmarks
+% =====================
+\section{Part 2: Question Types \& Benchmarks}
+
+% --- Part 2 Section Opener ---
+\begin{frame}[standout]
+Part 2: Question Types Suitable for GraphRAG and Benchmark Landscape
+\end{frame}
+
+% --- Overview ---
+\begin{frame}{Overview of Part 2: Question Types and Benchmarks}
+\small
+
+\textbf{Goal:}  
+1) To clarify \textbf{what kinds of questions GraphRAG is effective for}, and  
+2) to identify the \textbf{benchmarks} used to evaluate its reasoning and explainability.
+
+%\vspace{0.6em}
+\textbf{Structure of This Part:}
+\vspace{-0.3em}
+\begin{enumerate}\footnotesize
+  \item \textbf{Question Types:}  
+        Four key reasoning types suitable for GraphRAG:  
+        (1) Natural Multi-hop QA, (2) KG-based Entity Reasoning,  
+        (3) Compositional Reasoning, and (4) Explanation-oriented QA.
+  \item \textbf{Benchmarks:}  
+        Each type corresponds to datasets such as HotpotQA, MuSiQue,  
+        MetaQA, and ComplexWebQuestions, which test reasoning depth  
+        and fact-level traceability.
+  \item \textbf{Central Case: HotpotQA}  
+        The most widely used benchmark bridging text-based multi-hop reasoning  
+        and graph-grounded evidence retrieval.
+\end{enumerate}
+
+%\vspace{0.6em}
+%\textit{This part establishes how GraphRAG links reasoning task design, benchmark evaluation, and explainability.}
+
+\end{frame}
+
+
+
+% --- Question Types (Main Categories) ---
+\begin{frame}{Question Types Suitable for GraphRAG}
+GraphRAG is particularly suitable for \textbf{LLM-readable multi-hop reasoning tasks},  
+where a question requires connecting multiple facts across entities.\\[0.5em]
+
+\textbf{Examples:}
+\begin{itemize}\footnotesize
+%  \item “Who is the advisor of the author of the paper \textit{GraphRAG: Relational Retrieval for LLMs}?”  
+%        $\rightarrow$ (Author $\rightarrow$ Advisor $\rightarrow$ Institution)
+  \item “Which \emph{drugs} target \emph{proteins} associated with \emph{Alzheimer's disease}?”  
+       (Drug $\rightarrow$ Protein $\rightarrow$ Disease)
+\end{itemize}
+\vspace{0.8em}
+
+\mypause
+These tasks can be grouped into four major categories:
+%\vspace{0.5em}
+\begin{enumerate}\footnotesize
+  \item Natural Multi-hop Reasoning QA
+  \item KG-based Multi-hop Entity Reasoning
+  \item Compositional (Relation Composition) Reasoning
+  \item Explanation-oriented QA (Fact-supported Answering)
+\end{enumerate}
+%\vspace{0.6em}
+%Each type corresponds to specific benchmarks and reasoning depth.
+\end{frame}
+
+
+% --- Type 1: Natural Multi-hop Reasoning QA ---
+\begin{frame}{1. Natural Multi-hop Reasoning QA}
+\small
+\textbf{Definition:} Questions that require connecting information scattered \textbf{across multiple documents} or sentences\\
+%\vspace{0.5em}
+
+\textbf{Example Question:}
+\begin{quote}{\footnotesize
+Who is the advisor of the author of the paper ``GraphRAG: Relational Retrieval for LLMs''?}
+\end{quote}
+
+\vspace{-0.5em}
+\textbf{Reasoning Process:}{\footnotesize \ Cross-document linkage: Paper (doc1) $\rightarrow$ Author (doc2) $\rightarrow$ Advisor (doc3)}
+
+%\vspace{0.5em}
+\mypause
+\small
+\textbf{Benchmarks:}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+    \item HotpotQA (2018) \cite{hotpotqa2018}: Wikipedia-based, includes supporting facts. 
+    \item 2WikiMultiHopQA (2020) \cite{twowikimultihopqa2020}: Cross-article multi-hop reasoning. 
+    \item MuSiQue (2022) \cite{musique2022}: Composed QA pairs eliminating shortcuts. 
+\end{itemize}
+
+\textbf{Why GraphRAG Works:}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+  \item Constructs implicit graph structure from textual mentions.  
+  \item Links entities across multiple documents for faithful reasoning.
+\end{itemize}
+\end{frame}
+
+
+% --- Type 2: KG-based Multi-hop Entity Reasoning ---
+\begin{frame}{2. KG-based Multi-hop Entity Reasoning}
+\small
+\textbf{Definition:} Logical reasoning performed directly over \textbf{explicit entity-relation triples} already present in a knowledge graph.\\
+\vspace{0.5em}
+
+\textbf{Example Question:} {\footnotesize{Which actors appeared in a movie directed by Christopher Nolan?}}
+
+\textbf{Reasoning Path:} {\footnotesize{Explicit relation traversal:  
+Director $\xrightarrow{\text{directed}}$ Movie $\xrightarrow{\text{starredIn}}$ Actor}}
+
+\mypause
+\small
+\textbf{Benchmarks:}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+    \item MetaQA (2018) \cite{metaqa2018}: Movie-domain KG (2-hop/3-hop reasoning). 
+    \item WebQuestionsSP (2016) \cite{webquestionssp2016}: SPARQL-based Freebase queries. 
+    \item ComplexWebQuestions (2018) \cite{complexwebquestions2018}: Multi-relation traversal.
+\end{itemize}
+
+\textbf{Why GraphRAG Works:}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+  \item Operates directly on explicit graph structure (no latent inference).  
+  \item Aligns query relations to existing KG edges efficiently.  
+  \item Produces consistent multi-hop paths grounded in real triples.
+\end{itemize}
+\end{frame}
+
+
+% --- Type 3: Compositional Reasoning (Revised) ---
+\begin{frame}{3. Compositional (Relation Composition) Reasoning}
+\small
+\textbf{Definition:} 
+Reasoning by \textbf{combining multiple relations} to derive a \textbf{new binary relation} 
+that is \textit{not explicitly present} in the knowledge graph. 
+%\vspace{0.5em}
+
+\begin{quote}{\footnotesize
+\textit{Unlike Type~2 (KG-based multi-hop reasoning), which traverses existing edges,
+Type~3 infers implicit relations by \textbf{composing relation semantics}.}}
+\end{quote}
+
+\vspace{-0.3em}
+\textbf{Example Question:}  
+{\footnotesize{Which drugs affect proteins that cause diseases they treat?}}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+    \item \textbf{Relation Composition:}  {\footnotesize{$(\text{treats}) \circ (\text{causedBy}^{-1}) \Rightarrow \text{affects}$
+}}
+    \item \textbf{Interpretation:} If a drug \textbf{treats} a disease and a protein \textbf{causes} that disease,  then the drug can be inferred to \textbf{affect} the protein. This “affects” relation does \textit{not exist explicitly} in the KG.
+\end{itemize}
+
+\mypause
+\vspace{-0.3em}
+\textbf{Benchmarks:} ComplexWebQuestions (CWQ, 2018)~\cite{complexwebquestions2018},  MetaQA-3hop (2018)~\cite{metaqa2018}
+
+\vspace{-0.3em}
+\textbf{Why GraphRAG Works:}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+  \item Enables inference over composed relation patterns beyond explicit KG edges.  
+  \item Converts such composed paths into natural-language evidence for LLM reasoning.
+\end{itemize}
+\end{frame}
+
+
+
+% --- Type 4: Explanation-oriented QA ---
+\begin{frame}{4. Explanation-oriented QA (Fact-supported Answering)}
+\small
+\textbf{Definition:} QA tasks requiring \textbf{reasoning paths or supporting evidence} alongside the final answer.
+%\vspace{0.5em}
+
+\begin{quote}{\footnotesize
+\textit{Unlike Type 3 (compositional reasoning), which focuses on combining relations to infer new links,  
+explanation-oriented QA emphasizes providing \textbf{explicit supporting facts} for the answer.}}
+\end{quote}
+
+\vspace{-0.3em}
+\textbf{Example Question:}
+{\footnotesize
+Which city is the capital of the country whose population exceeds 100 million?}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+    \item \textbf{Reasoning Pattern:} Country\,[population $>$ 100M] $\xrightarrow{\text{hasCapital}}$ City
+%\textit{\footnotesize(Composes an attribute constraint with a structural relation:
+%$(\text{Country}\xrightarrow{\text{hasPopulation}}\text{value}>100\text{M}) \land (\text{Country}\xrightarrow{\text{hasCapital}}\text{City})$)}\\
+\end{itemize}
+
+\mypause
+\vspace{-0.3em}
+\textbf{Benchmarks:}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+  \item HotpotQA (supporting facts subset) \cite{hotpotqa2018}
+  \item G-Retriever (2024) \cite{gretriever2024}: subgraph + explanation summary
+\end{itemize}
+\textbf{Why GraphRAG Works:}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+  \item Produces interpretable subgraphs as evidence.
+  \item Enhances explainability and trust in LLM answers.
+\end{itemize}
+\end{frame}
+
+
+% --- Summary Table: GraphRAG Task Types (Clean Spacing) ---
+\begin{frame}{Summary of GraphRAG Target Tasks}
+\footnotesize
+\centering
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2} % 行間をやや広げて見やすく
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth}
+                                    >{\raggedright\arraybackslash}p{0.20\linewidth}
+                                    >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Task Type} & \textbf{Benchmarks} & \textbf{Key Features / Reasoning Focus} \\
+\midrule
+\textbf{1. Natural Multi-hop Reasoning QA} &
+HotpotQA, 2WikiMultiHopQA, MuSiQue &
+Text-based reasoning \textbf{across multiple documents}.  
+Requires entity linking and fact aggregation.  
+GraphRAG organizes retrieved evidence as a graph. \\
+
+\textbf{2. KG-based Multi-hop Entity Reasoning} &
+MetaQA, WebQuestionsSP, ComplexWebQuestions &
+Reasoning directly on \textbf{explicit entity-relation graphs}.  
+Each hop corresponds to a relation traversal (e.g., actor$\rightarrow$movie$\rightarrow$director).  
+GraphRAG aligns query graphs to KG subgraphs. \\
+
+\textbf{3. Compositional Reasoning} &
+ComplexWebQuestions, CWQ-Comp, G-Retriever &
+\textbf{Combines multiple relations} or attribute constraints. 
+%(e.g., “capital of a country whose population > 100M”).  
+Focuses on composing predicates to form implicit relations. \\
+
+\textbf{4. Explanation-oriented QA} &
+HotpotQA, G-Retriever, KG$^{2}$RAG &
+Requires not only an answer but also \textbf{fact-level justification}.  
+GraphRAG retrieves fact-rich subgraphs and translates them  
+into interpretable prompts for LLM reasoning. \\
+\bottomrule
+\end{tabularx}
+\end{frame}
+
+
+% --- HotpotQA Overview (1/2) ---
+\begin{frame}{Why HotpotQA is Central to GraphRAG Evaluation}
+\small
+HotpotQA~\cite{hotpotqa2018} is the most widely used benchmark (> \textbf{3k citations})
+for evaluating \textbf{multi-hop reasoning} and \textbf{explainability}.
+It bridges natural text reasoning and graph-based retrieval.
+
+\textbf{Overview:}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+  \item Introduced at \textbf{EMNLP 2018} (Zhilin Yang et al.), built on \textbf{Wikipedia} (≈113K questions).
+  \item 1) Designed for \textbf{multi-hop QA} that connects facts across multiple documents. 
+  2) Provides \textbf{supporting facts} for evaluating both answer correctness and reasoning transparency. 
+  3) Includes \textbf{comparison-type questions} (e.g., “Which city has more population?”).
+\end{itemize}
+
+%\vspace{0.8em}
+\mypause
+\textbf{Task Setup:}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item \textbf{Input:} Question + candidate documents, \textbf{Output:} Answer + Supporting sentences.
+  \item \textbf{Metrics:} Exact Match (EM), F1, and Supporting Fact Precision/Recall.
+\end{itemize}
+
+%\vspace{0.8em}
+\textbf{Two Modes:}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item \textbf{Distractor:} 10 relevant + 2 distractor docs (used in most RAG studies).
+  \item \textbf{Full Wiki:} Retrieval from entire Wikipedia (used in GraphRAG evaluations).
+\end{itemize}
+\end{frame}
+
+
+% --- Visual Example: HotpotQA Multi-hop Reasoning ---
+\begin{frame}{Example of Multi-hop Reasoning in HotpotQA}
+\centering
+%\vspace{0.3em}
+\includegraphics[width=1\linewidth]{figs/hotpotQAexample.png}
+
+%\vspace{0.8em}
+\scriptsize
+\raggedright
+Types of multi-hop reasoning required to answer questions in the HOTPOTQA dev and test sets. 
+We show in \textcolor{orange!90!black}{\textbf{orange}}  bold italics \textbf{bridge entities} if applicable, 
+\textcolor{blue!80!black}{\textbf{blue}} italics \textbf{supporting facts} from the paragraphs that connect directly to the question, 
+and \textcolor{green!60!black}{\textbf{green}} bold \textbf{answers} in the paragraph or following the question. \\[0.5em]
+The remaining 8\% are single-hop (6\%) or unanswerable questions (2\%) by our judgement.
+\end{frame}
+
+
+\begin{longversion}
+% --- HotpotQA Example (2/2) ---
+\begin{frame}{Example of Multi-hop Reasoning in HotpotQA}
+\small
+\textbf{Example Question:}  
+\textit{“Which city is the capital of the country whose population exceeds 100 million?”}
+
+%\vspace{0.6em}
+\textbf{Supporting Facts:}
+\vspace{-0.3em}
+\begin{enumerate}\footnotesize
+  \item (from \textbf{Country A} page): “Country A has a population of 120 million.”  
+  \item (from \textbf{City B} page): “City B is the capital of Country A.”
+\end{enumerate}
+
+%\vspace{0.6em}
+\textbf{Reasoning Path:} {\footnotesize
+\[
+\text{Population constraint (Country)} \rightarrow \text{Country A} 
+\Rightarrow \text{Capital relation} \rightarrow \text{City B}
+\]}
+
+%\vspace{0.6em}
+\textbf{Answer:} City B
+
+%\vspace{0.8em}
+\textbf{Relevance to GraphRAG:}
+\vspace{-0.3em}
+\begin{itemize}\footnotesize
+  \item Evaluates the ability to retrieve and reason over linked entities and documents.  
+  \item Provides quantitative metrics for graph-based retrieval and evidence reasoning.
+\end{itemize}
+\end{frame}
+\end{longversion}
+
+% --- Part 2 Closing ---
+\begin{frame}{Part 2: Summary}
+\begin{itemize}
+  \item GraphRAG benchmarks target \textbf{LLM-readable reasoning tasks}: not raw graph queries.
+  \item Four key categories capture GraphRAG’s strengths:  \textbf{multi-hop, entity reasoning, compositional, and explanatory QA}.
+  \item Evaluations typically use  \textbf{HotpotQA}, MuSiQue, 2WikiMultiHopQA, MetaQA, and CWQ.
+  % \item GraphRAG bridges structured knowledge and natural-language reasoning.
+\end{itemize}
+\end{frame}
+
+
+% =====================
+% Part 3: Core Processing Flow (with unified citations)
+% =====================
+\section{Part 3: Core Processing Flow}
+
+% --- Section Opener ---
+\begin{frame}[standout] 
+Part 3: How GraphRAG Works \\ Query $\rightarrow$ Subgraph $\rightarrow$ LLM 
+\end{frame}
+
+% --- How GraphRAG Processes a Query (Corrected Final Version) ---
+\begin{frame}{How GraphRAG Processes a Query}
+\small
+
+GraphRAG links structured knowledge and language understanding as follows.
+
+%\vspace{0.8em}
+\textbf{Processing Flow:}
+\vspace{-0.5em}
+\begin{enumerate}\footnotesize
+  \item \textbf{Query Graph Translation:}  
+        Translate the input question into a \textbf{query graph} capturing entities and relations.  
+        Example: “Which \emph{drugs} target \emph{proteins} associated with \emph{Alzheimer's disease}?”  
+        $\Rightarrow$ Drug $\rightarrow$ Protein $\rightarrow$ Disease
+  \item \textbf{Subgraph Retrieval and Alignment:}  
+        Match the query graph to the knowledge graph and extract a relevant subgraph  
+        using algorithms such as \textbf{MST (Minimum Spanning Tree)} or  
+        \textbf{PCST (Prize-Collecting Steiner Tree)}.
+  \item \textbf{Prompt Construction:}  
+        Transform the selected subgraph into LLM-readable input:  as textual facts (hard prompt) or embeddings (soft prompt).
+  \item \textbf{LLM Reasoning:}  
+        The LLM performs factual and relational reasoning over the subgraph context to produce the answer.
+\end{enumerate}
+\end{frame}
+
+
+
+\begin{frame}{Example: How G-PCST Works on a Query}
+\scriptsize
+\textbf{Goal:} Connect (at least one node from) each \textbf{query-defined group} with minimal edge cost while collecting high node prizes.
+%Identify the minimum-cost connecting subgraph that covers exactly one representative from each group, while prioritizing nodes with higher query-derived prizes.
+
+
+\textbf{Example Question:} “Which \emph{drugs} target \emph{proteins} associated with \emph{Alzheimer's disease}?”
+
+\vspace{0.5em}
+\textbf{Groups:} 
+$V_{\text{Drug}}$, $V_{\text{Protein}}$, $V_{\text{Disease}}$ $\subset V$.
+
+\vspace{0.5em}
+\begin{columns}[T,totalwidth=\linewidth]
+\begin{column}{0.52\linewidth}
+\textbf{Step Overview:}
+\begin{enumerate}\scriptsize
+  \item Each group contains multiple entity candidates (e.g., several drugs, proteins, and diseases).
+  \item Compute node prizes $p(v)$ from query similarity.
+  \item Run \textbf{G-PCST} to select one representative node per group and connect them at minimal total cost.
+  \item Output the minimal subgraph as retrieval evidence for the LLM.
+\end{enumerate}
+
+\vspace{0.4em}
+\textbf{Resulting Subgraph (illustrative):}\\
+\texttt{Donepezil} $\rightarrow$ \texttt{AChE Protein} $\rightarrow$ \texttt{Alzheimer's disease}
+\end{column}
+
+\begin{column}{0.48\linewidth}
+\centering
+% 事前に \usetikzlibrary{fit} が読み込まれていることを確認
+% \usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit}
+
+% スタイルは「見た目だけ」にする（fitは入れない）
+\tikzset{
+  ent/.style={circle, draw, thin, minimum size=0.8cm, font=\scriptsize, align=center},
+  Drug/.style={ent, fill=green!20},
+  Protein/.style={ent, fill=orange!20},
+  Disease/.style={ent, fill=red!20},
+  selected/.style={thick, draw=black, fill opacity=0.9, text opacity=1},
+  edge/.style={-Latex, thin},
+  selectededge/.style={-Latex, very thick, color=black},
+  edgelabel/.style={midway, above, sloped, font=\tiny, text=black, draw=none, fill=none, rectangle},
+  grouplabel/.style={draw=none, fill=none, font=\tiny},
+  groupbox/.style={rounded corners, draw=black!60, thick, inner sep=6pt}
+}
+
+\begin{tikzpicture}[scale=0.8, transform shape, node distance=1.4cm]
+  % --- nodes ---
+  \node[Drug, selected] (d1) {Donepezil};
+  \node[Drug, below=0.8cm of d1] (d2) {D2};
+  \node[Drug, below=0.8cm of d2] (d3) {D3};
+
+  \node[Protein, right=2.3cm of d1] (p1) {P1};
+  \node[Protein, selected, below=0.8cm of p1] (p2) {AChE};
+  \node[Protein, below=0.8cm of p2] (p3) {P3};
+
+  \node[Disease, right=2.3cm of p1] (ds1) {DS1};
+  \node[Disease, below=0.8cm of ds1] (ds2) {DS2};
+  \node[Disease, selected, below=0.8cm of ds2] (ds3) {Alz.};
+
+  % --- light candidate edges ---
+  \foreach \i in {1,2,3}{
+    \foreach \j in {1,2,3}{
+      \draw[edge, gray!40] (d\i) -- (p\j);
+      \draw[edge, gray!40] (p\j) -- (ds\i);
+    }
+  }
+
+  % --- selected path ---
+  \draw[selectededge] (d1) -- (p2) node[edgelabel]{targets};
+  \draw[selectededge] (p2) -- (ds3) node[edgelabel]{associated with};
+
+  % --- group boxes + titles ---
+  \node[groupbox, fit={(d1) (d3)}] (g1) {};
+  \node[grouplabel, above=0.3cm of d1] {\small{Drugs}};
+
+  \node[groupbox, fit={(p1) (p3)}] (g2) {};
+  \node[grouplabel, above=0.3cm of p1] {\small{Proteins}};
+
+  \node[groupbox, fit={(ds1) (ds3)}] (g3) {};
+  \node[grouplabel, above=0.3cm of ds1] {\small{Diseases}};
+\end{tikzpicture}
+\end{column}
+\end{columns}
+
+%\vspace{0.4em}
+%\textbf{Insight:} G-PCST selects one high-prize node per group and connects them via low-cost edges.
+\end{frame}
+
+
+% --- G-PCST (Group PCST) Algorithm ---
+\begin{frame}{G-PCST: Group Prize-Collecting Steiner Tree}
+\footnotesize
+
+\textbf{Input / Definitions:}
+\vspace{-0.4em}
+\begin{itemize}\scriptsize
+  \item Knowledge graph $G=(V,E)$ with edge cost $c(e)\!\ge\!0$ and node prize $p(v)\!\ge\!0$.
+  \item Query-defined groups $\mathcal{V}=\{V_1,\dots,V_m\}$, where each $V_i\subseteq V$ 
+        (\textit{e.g.}, $V_{\text{Drug}}, V_{\text{Protein}}, V_{\text{Disease}}$).
+  \item A solution is a connected subgraph $T=(V_T,E_T)$ with $V_T\subseteq V$, $E_T\subseteq E$.
+  \item A group $V_i$ is \emph{covered} by $T$ if $V_T\cap V_i\neq\emptyset$.
+\end{itemize}
+
+\vspace{0.2em}
+\textbf{Objective:}\scriptsize
+\[
+\min_{\,T=(V_T,E_T)\subseteq G}\ 
+\underbrace{\sum_{e\in E_T} c(e)}_{\text{edge cost}}
+\;+\;
+\underbrace{\sum_{i:\,V_T\cap V_i=\emptyset}\!\!\rho_i}_{\text{penalty for uncovered groups}}
+\;-\;
+\underbrace{\lambda \sum_{v\in V_T} p(v)}_{\text{prize collection}}
+\quad\text{s.t. $T$ is connected.}
+\]
+{\scriptsize $\lambda\!\ge\!0$, $\rho_i\!\ge\!0$. Large $\rho_i$ values encourage covering all groups.}
+
+\mypause
+\textbf{Algorithm sketch:}
+\vspace{-0.4em}
+\begin{enumerate}\scriptsize
+  \item Set $p(v)$, $\lambda$, and $\rho_i$; run \textbf{dual growth (primal-dual)}: grow moats, buy tight edges, and \emph{merge components on the fly}; deactivate when penalty is met.
+  \item \textbf{Extract \& prune:} from tight edges, take a connected solution satisfying coverage; prune leaves if the objective improves (connectivity/coverage preserved).
+\end{enumerate}
+
+
+
+%\vspace{0.2em}\scriptsize
+%\textbf{Notes:} If each $V_i$ is a singleton, G-PCST reduces to the standard PCST.
+\end{frame}
+
+
+% --- G-Retriever ---
+\begin{frame}{G-Retriever \cite{gretriever2024}: Graph-Aware Retrieval over Knowledge Graphs}
+\small
+\textbf{Main Characteristics}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+  \item \textbf{Pre-built KG as foundation:}
+  G-Retriever operates on an existing Knowledge Graph (e.g., DBpedia, Wikidata), 
+  leveraging its entities and relations rather than building graphs from raw text.
+  
+  \item \textbf{Subgraph selection via PCST:}
+  It solves a Prize-Collecting Steiner Tree (PCST) over the KG to extract a compact,
+  high-relevance evidence subgraph using near-linear optimization \cite{hegde2015}.
+
+  \item \textbf{Graph-aware prompting:}
+  Selected triples are converted into natural language as \textbf{hard prompts}, 
+  while node/edge embeddings are injected via \textbf{soft prompts} to guide reasoning.
+\end{itemize}
+
+\mypause
+\textbf{Processing Pipeline}
+\vspace{-0.5em}
+\begin{enumerate}\footnotesize
+  \item Encode the user query and retrieve top-matching entities/relations from the KG.
+  \item Assign node/edge weights (prizes/costs) and run near-linear \emph{PCST} to
+  construct a connected evidence subgraph; prune low-utility branches.
+  \item Convert the resulting subgraph into textual triples or graph embeddings for LLM conditioning.
+\end{enumerate}
+\end{frame}
+
+
+
+% --- G-Retriever Overview Slide ---
+\begin{frame}{Overview of \textbf{G-Retriever} Architecture}
+\centering
+\includegraphics[width=1\linewidth]{figs/g-retriever.png}
+
+\end{frame}
+
+% --- Microsoft GraphRAG Overview (Compact Version) ---
+\begin{frame}{Microsoft GraphRAG: Graph-Structured RAG Framework}
+\small
+\textbf{Goal:} Extend RAG by integrating \textbf{graph-structured knowledge} 
+extracted from unstructured text.
+
+%\vspace{0.4em}
+\textbf{Key idea:}
+Build a knowledge graph of entities and relations, cluster it into \textbf{communities}, 
+and use both \textbf{local and global summaries} as retrieval context for LLMs.
+
+%\vspace{0.5em}
+\mypause
+\textbf{Processing Pipeline}
+\vspace{-0.5em}
+\begin{enumerate}\scriptsize
+  \item \textbf{Indexing:} Extract entities/relations → construct graph $G=(V,E)$; 
+        detect communities (e.g., Leiden) and summarize each via LLM.
+  \item \textbf{Querying:} 
+        (a) Local search: expand around relevant nodes.
+        (b) Global search: use community summaries for corpus-level questions.
+        (c) Hybrid (DRIFT): combine both dynamically.
+\end{enumerate}
+
+%\vspace{0.5em}
+\textbf{Prompting style:}
+Retrieved subgraphs and summaries are given to the LLM as 
+\textbf{textual context}; the graph provides structured evidence for reasoning and explanation.
+
+%\vspace{0.4em}
+\textbf{Use cases:} Global summarization, multi-hop reasoning, 
+and exploratory QA over large corpora.
+\end{frame}
+
+
+% --- KG2RAG ---
+\begin{frame}{KG$^{2}$RAG: Knowledge Graph-Guided Retrieval-Augmented Generation}
+\textbf{Positioning:} Instead of aligning a global query graph to the entire KG (PCST), KG$^{2}$RAG \cite{kg2rag2025} grows a local subgraph from seeds and structures it via MST.
+
+\mypause
+\textbf{Processing Pipeline}
+\begin{itemize}\footnotesize
+  \item \textbf{Offline preprocessing:} Split documents into small chunks; extract triplets from each; pair each chunk $c$ with its triplet set $s=\{(h,r,t)\}$.
+  \item \textbf{Online retrieval:} For query $q$, perform semantic retrieval to find seed chunks; initialize subgraph with paired triplets; expand within $m$ hops to form an \textbf{expanded subgraph}.
+  \item \textbf{Context organization:} Transform the expanded subgraph into a weighted undirected graph and compute a \textbf{Maximum Spanning Tree (MST)} to filter and arrange the context (simpler than PCST).
+\end{itemize}
+
+%\vspace{0.3em}
+\textbf{Efficiency Improvements}
+\begin{itemize}\footnotesize
+  \item Works on local expanded subgraphs instead of full KGs $\rightarrow$ smaller search space.
+  \item Uses MST filtering instead of PCST $\rightarrow$ lower computational overhead.
+\end{itemize}
+
+%\vspace{0.2em}
+%\textbf{Experimental Results (HotpotQA)}
+%\begin{itemize}\scriptsize
+%  \item Consistent accuracy improvements over LLM-only and semantic RAG + rerank baselines.
+%  \item KG-based paragraph structuring improves evidence coherence and diversity.
+%\end{itemize}
+
+%\vspace{0.2em}
+\end{frame}
+
+
+% --- Representative GraphRAG Systems ---
+\begin{frame}{Representative GraphRAG Systems}
+\scriptsize
+\centering
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{
+\begin{tabular}{p{0.15\linewidth} p{0.26\linewidth} p{0.26\linewidth} p{0.26\linewidth}}
+\toprule
+\textbf{Perspective} & \textbf{G-Retriever} & \textbf{Microsoft GraphRAG} & \textbf{KG$^{2}$RAG} \\
+\midrule
+\textbf{Reference} &
+He et al., NeurIPS 2024 &
+Microsoft Research, 2024 &
+Zhao et al., NAACL 2025 \\
+\textbf{Main Idea} &
+KG-based subgraph retrieval via PCST optimization &
+Enterprise-scale graph summarization and hybrid (local/global) retrieval &
+KG-guided expansion using reasoning paths (MST / k-hop) \\
+\textbf{Input Type} &
+Pre-built Knowledge Graph (DBpedia/Wikidata) &
+Enterprise documents + internal knowledge graph &
+Structured KG with entity-linked text \\
+\textbf{Retrieval Granularity} &
+Subgraph-level (entities + relations) &
+Community- and topic-level graph views &
+\textbf{Relation / triple-level expansion} \\
+\textbf{Mechanism} &
+\textbf{PCST-based subgraph selection + soft/hard graph prompting} &
+\textbf{Graph clustering}, map-reduce summarization, memory routing &
+Path reasoning (MST), logical KG expansion \\
+\textbf{Highlights} &
+Structure-aware KG reasoning with compact evidence graphs &
+Scalable orchestration for large heterogeneous graphs &
+Formal modeling of KG reasoning with controllable expansion \\
+\bottomrule
+\end{tabular}
+}
+
+\vspace{0.6em}
+\scriptsize
+These three systems represent complementary directions in GraphRAG:  
+\textbf{(1) KG Structural Reasoning}, \textbf{(2) Scalable Graph Summarization}, and \textbf{(3) Formal KG Path Optimization.}
+\end{frame}
+
+
+
+% --- Summary ---
+\begin{frame}{Part 3: Summary}
+\small
+\begin{itemize}
+  \item \textbf{Unified Pipeline:} 
+        GraphRAG integrates retrieval and reasoning:  
+        \textit{Question $\rightarrow$ Query Graph $\rightarrow$ Subgraph Selection (PCST/MST) $\rightarrow$ Prompt $\rightarrow$ LLM.}
+  \vspace{0.6em}
+
+  \item \textbf{Representative GraphRAG:} 
+        G-Retriever emphasizes \textcolor{customAccent}{accuracy via PCST}, 
+        Microsoft GraphRAG emphasizes \textcolor{customAccent}{scalability via hierarchical summarization}, 
+        and KG$^{2}$RAG emphasizes \textcolor{customAccent}{efficiency via MST-based filtering}.
+  \begin{itemize}
+      \item \textbf{G-Retriever \cite{gretriever2024}:} 
+            Builds a \textbf{text-derived graph} and solves \textbf{PCST} to extract 
+            the most informative subgraph for \textbf{multi-hop and explanatory QA}.
+      \vspace{0.4em}
+
+      \item \textbf{Microsoft GraphRAG \cite{msgraphrag2024}:} 
+            Constructs a \textbf{graph of entities and communities} from documents, 
+            supports \textbf{local and global retrieval} with LLM-based summaries, 
+            focusing on \textbf{scalability and enterprise-level coverage}.
+      \vspace{0.4em}
+
+      \item \textbf{KG$^{2}$RAG \cite{kg2rag2025}:} 
+            Uses \textbf{knowledge-graph guidance} to expand subgraphs and applies 
+            \textbf{MST-based filtering} for \textbf{lightweight hybrid reasoning}.
+      \vspace{0.6em}
+  \end{itemize}
+\end{itemize}
+\end{frame}
+
+
+
+% =====================
+% Part 4: Research Directions of GraphRAG
+% =====================
+\section{Part 4: Research Directions of GraphRAG}
+
+% --- Section Opener ---
+\begin{frame}[standout]
+Part 4: Research Directions: \\ Accuracy and Efficiency in GraphRAG
+\end{frame}
+
+% =========================================================
+% Slide 0: GraphRAG Research Landscape (Revised)
+% =========================================================
+% =========================================================
+% Slide 0: GraphRAG Research Landscape (Integrated & Refined)
+% =========================================================
+\begin{frame}{Landscape of GraphRAG Research}
+\small
+
+\textbf{Statement:}  
+Despite progress in retrieval pipelines (e.g., G-Retriever, Microsoft GraphRAG, KG$^{2}$RAG),  
+existing methods remain largely \textit{heuristic}, lacking a theoretical understanding of  
+\textbf{how to align semantic reasoning with efficient graph search and maintenance.}
+
+\vspace{0.5em}
+\textbf{Goal:}  
+To identify the \textbf{fundamental limitations} of current GraphRAG systems and organize them  
+along two aspects: \textbf{Accuracy} and \textbf{Efficiency}.
+
+\mypause
+\vspace{0.8em}
+\begin{columns}[t,onlytextwidth]
+  \begin{column}{0.48\linewidth}
+    \textbf{Accuracy Aspect}\\
+    \vspace{-0.3em}
+    \begin{itemize}\footnotesize
+      \item Preserve \textbf{semantic-structural coherence} between text and graph.  
+      \item Ensure \textbf{compositional reasoning consistency} across multi-hop relations.  
+      \item Guarantee \textbf{verifiable and explainable generation.}
+    \end{itemize}
+  \end{column}
+  \begin{column}{0.48\linewidth}
+    \textbf{Efficiency Aspect}\\
+    \vspace{-0.3em}
+    \begin{itemize}\footnotesize
+      \item Balance \textbf{retrieval completeness vs. computational cost.}  
+      \item Optimize under \textbf{limited LLM context budgets.}  
+      \item Sustain \textbf{scalable and drift-resilient KG maintenance.}
+    \end{itemize}
+  \end{column}
+\end{columns}
+
+%\vspace{0.6em}
+%\textbf{Transition:}  
+%The following two slides dissect these issues in depth: first through \textbf{Accuracy-oriented},  
+%then \textbf{Efficiency-oriented} perspectives.
+
+\end{frame}
+
+
+
+% =========================================================
+% Slide: GraphRAG: Accuracy-Oriented Fundamental Issues (Condensed)
+% =========================================================
+\begin{frame}{GraphRAG: Accuracy-Oriented Fundamental Issues}
+\footnotesize
+\vspace{-0.5em}
+\textbf{Key Question:}  
+\textit{Why do current GraphRAG systems struggle to ensure semantic-structural coherence between the KG and the LLM, and verifiable reasoning?}
+
+\vspace{-0.5em}
+\textbf{1. Semantic Alignment Problem}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item Knowledge graphs encode \textbf{structural adjacency}, while language models operate in a \textbf{semantic embedding space}; \textbf{these representations are inherently misaligned}~\cite{han2024retrieval-augmented-generation-graphs, survey_graphrag2024}.
+  %\item Such mismatch leads to semantic drift, where embedding similarity in LLM overrides graph topology~\cite{han2024retrieval-augmented-generation-graphs}.
+  \item \textbf{Open:} \textbf{How to align KG embeddings and LLM embeddings} so that both semantic meaning and structural relations are preserved~\cite{survey_graphrag2024}?
+\end{itemize}
+
+\mypause
+\vspace{-0.5em}
+\textbf{2. Compositionality Collapse}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item \textbf{Linearizing graphs into triple sequences (A $\!\rightarrow\!$ B $\!\rightarrow\!$ C) breaks multi-hop dependencies} and path consistency~\cite{han2024retrieval-augmented-generation-graphs}. This collapse stems from \textbf{structural loss in linearization}, not from the LLM itself, motivating graph-enrichment strategies~\cite{survey_graphrag2024}.
+  \item \textbf{Open:} \textbf{How to encode graphs} while preserving compositional structure~\cite{survey_graphrag2024}?
+\end{itemize}
+
+\mypause
+\vspace{-0.5em}
+\textbf{3. Verifiability Deficit}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item \textbf{No mechanism ensures that generated answers truly reflect retrieved subgraphs}~\cite{zehtabi2025explainable-kg-rag}.
+  %\item Evaluation often ignores evidence-path alignment, hindering factual traceability~\cite{zehtabi2025explainable-kg-rag}.
+  \item \textbf{Open:} \textbf{How to measure structural consistency} between generated text and the reasoning subgraph?
+\end{itemize}
+
+%\vspace{-0.6em}
+%\begin{flushright}\tiny
+%{\color{gray}References: \cite{han2024retrieval-augmented-generation-graphs, survey_graphrag2024, zehtabi2025explainable-kg-rag}}
+%\end{flushright}
+
+\end{frame}
+
+
+% =========================================================
+% Slide: GraphRAG: Efficiency-Oriented Fundamental Issues
+% =========================================================
+\begin{frame}{GraphRAG: Efficiency-Oriented Fundamental Issues}
+\footnotesize
+
+\textbf{Key Question:}  
+\textit{How can GraphRAG achieve scalable retrieval and reasoning while maintaining minimal yet sufficient evidence?}
+
+\textbf{4. Search Complexity vs. Evidence Minimality}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item \textbf{Narrow search improves runtime but risks missing key evidence}; wide search causes combinatorial (often exponential) growth over multi-hop paths~\cite{peng2024graphrag-survey,saxena2020embedkgqa,yang2023complexqa-beam}.  
+  %\item Current methods often rely on fixed hop limits or top-$k$, \textbf{lacking adaptive control} per query~\cite{wang2024adaptive-ragate,ctrlA2024}.  
+  \item \textbf{Open:} \textbf{How to identify "minimal yet sufficient" subgraphs} that balance completeness and efficiency?
+\end{itemize}
+
+\mypause
+\textbf{5. Context Budget Allocation}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item  \textbf{Limited context forces selective inclusion} of nodes, edges, and passages~\cite{borgeaud2022retro}.  
+  \item Optimal packing must weigh structural importance, linguistic relevance, and reasoning gain~\cite{shi2024replug,han2024tokenbudget}.  
+  \item \textbf{Open:} How to learn a graph-aware policy for allocating tokens under strict budget constraints?
+\end{itemize}
+
+\mypause
+\textbf{6. Graph Construction Cost and Drift}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item \textbf{Building and maintaining large {KG}s is costly} and vulnerable to temporal/semantic drift~\cite{liu2024fastckge,yan2021dynamickgalign}.  
+  %\item Incremental updates can break global consistency and propagate stale links~\cite{liu2024incde,yan2021dynamickgalign}.  
+  \item \textbf{Open:} \textbf{How to design a drift-resilient, cost-bounded maintenance framework} for evolving GraphRAG?
+\end{itemize}
+
+\end{frame}
+
+
+
+
+\begin{frame}{From Fundamental Issues to Future Research Directions}
+\footnotesize
+
+\textbf{Vision:}  
+GraphRAG must evolve from static retrieval toward a \textbf{self-adaptive, efficient, and verifiable reasoning framework}: integrating accuracy, adaptivity, and efficiency into one unified paradigm.
+
+\vspace{0.5em}
+\textbf{Three Research Axes Emerging from the Fundamental Issues:}
+
+\vspace{-0.3em}
+\begin{enumerate}
+  \item \textbf{Future Work 1: Decoupling Factual Memory from Reasoning}  
+        \textit{(Accuracy-oriented)}  
+        \begin{itemize}\footnotesize
+          \item Offload factual knowledge to databases, keeping reasoning within LLMs.  
+          \item Reduce redundant factual parameters and enable real-time factual updates.  
+        \end{itemize}
+
+  \item \textbf{Future Work 2: Meta Reasoner for GraphRAG Selection}  
+        \textit{(Adaptivity-oriented)}  
+        \begin{itemize}\footnotesize
+          \item Predict when GraphRAG improves accuracy versus adds cost.  
+          \item Develop cost-aware policies for adaptive retrieval control.  
+        \end{itemize}
+
+  \item \textbf{Future Work 3: Efficient Graph Reasoning and Acceleration}  
+        \textit{(Efficiency-oriented)}  
+        \begin{itemize}\footnotesize
+          \item Apply database acceleration principles to GraphRAG (cache, index, plan).  
+          \item Achieve scalable reasoning on million-node knowledge graphs.  
+        \end{itemize}
+\end{enumerate}
+
+\end{frame}
+
+
+
+% =========================================================
+% Future Work 1: Decoupling Factual Memory from Reasoning
+% =========================================================
+\begin{frame}{Future Work 1: Decoupling Factual Memory from Reasoning in GraphRAG}
+\small
+
+\textbf{Vision:}  
+Toward retrieval-integrated LLMs where \textbf{facts are external} and \textbf{reasoning is internal}:  
+a hybrid paradigm uniting symbolic databases and generative inference.
+
+%\textbf{Goal:}  
+%Can GraphRAG truly realize this separation?  
+%Current LLMs still embed redundant factual priors, since retrieval is added only post-training.
+
+\textbf{SOTA Limitation:}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+  \item Pretraining entangles factual recall and reasoning.  
+  \item No mechanism discourages memorization of database-known facts.  
+  \item Model lacks incentive to rely on retrieval during learning.
+\end{itemize}
+
+\mypause
+\textbf{Research Directions:}
+\vspace{-0.5em}
+\begin{enumerate}\footnotesize
+  \item \textbf{Joint training:} jointly optimize reasoning and retrieval losses to externalize factual memory~\cite{lewis2020rag}.  
+  \item \textbf{Factual regularization:} penalize internal prediction of known triples to reduce factual parameters.  
+  \item \textbf{Fact-masked fine-tuning:} remove factual spans to enforce retrieval use~\cite{izacard2023atlas,shi2023replug}.  
+  \item \textbf{Differentiable retrieval memory:} treat DB as trainable external memory~\cite{borgeaud2022retro}.  
+\end{enumerate}
+
+%\textbf{Expected Outcomes:}
+%\vspace{-0.5em}
+%\begin{itemize}\scriptsize
+%  \item Smaller LLMs with less factual redundancy.  
+%  \item Instant factual updates via database maintenance.  
+%  \item Clear boundary between retrieved evidence and inferred reasoning.
+%\end{itemize}
+
+\end{frame}
+
+
+% =========================================================
+% Future Work 2: Meta Reasoner for GraphRAG Selection
+% =========================================================
+\begin{frame}{Future Work 2: Meta Reasoner for GraphRAG Selection}
+\footnotesize
+
+\textbf{Vision:}  
+Toward a self-aware retrieval system that decides \textbf{when and how much} GraphRAG should be used:  
+achieving adaptive accuracy-cost balance per query.
+
+\textbf{SOTA Limitation:}
+\vspace{-0.5em}
+\begin{itemize}\footnotesize
+  \item GraphRAG does not always improve accuracy; simple factoid queries may add noise.  
+  \item Subgraph retrieval enlarges prompts, increasing latency and token cost.  
+  \item Current systems lack query-level adaptivity and cost awareness.
+\end{itemize}
+
+\mypause
+\textbf{Research Directions:}
+\vspace{-0.5em}
+\begin{enumerate}\footnotesize
+  \item \textbf{Benefit prediction:} learn a meta-model estimating expected gain $\Delta$Acc$(q)$ from question features (complexity, ambiguity, reasoning depth).  
+  \item \textbf{Cost-aware policy:} apply GraphRAG only if $\mathbb{E}[\Delta \text{Acc}(q)] - \lambda \cdot \text{Cost}(q) > 0$.  
+  \item \textbf{Related work:} selective retrieval studied in \textbf{Self-RAG}~\cite{asai2024selfrag},  
+        \textbf{Active RAG (FLARE)}~\cite{jiang2023active-retrieval},  
+        and \textbf{Adaptive-RAG}~\cite{wang2024adaptive-ragate},  
+        but none model graph-structured retrieval trade-offs.
+\end{enumerate}
+
+\end{frame}
+
+
+
+
+% =========================================================
+% Future Work 3: Efficient Graph Reasoning for Large-Scale GraphRA
+% =========================================================
+\begin{frame}{Future Work 3: Efficient Graph Reasoning for Large-Scale GraphRAG}
+\footnotesize
+
+\textbf{Vision:}  
+Toward a high-performance GraphRAG engine where graph reasoning  
+leverages \textbf{database acceleration principles} to scale to million-node KGs.
+
+\textbf{SOTA Limitation:}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item Graph search (e.g., MST / G-PCST) over million-scale graphs is computationally expensive.  
+  \item Repeated subgraph reasoning across similar queries wastes redundant computation.  
+  \item Current implementations lack reuse, indexing, and execution optimization mechanisms.
+\end{itemize}
+
+\mypause
+\textbf{Research Directions:}
+\vspace{-0.5em}
+\begin{enumerate}\footnotesize
+  \item \textbf{Computation reuse:} cache shortest-path and MST/PCST partial results between queries.  
+  \item \textbf{Shared processing via indexes:}  
+        use vector indexes for node/edge embeddings~\cite{faiss2017}, subgraph indexes for pattern reuse,  
+        and landmark-based indexes for shortest-path retrieval~\cite{akiba2013pll}.  
+  \item \textbf{Hierarchical coarse-to-fine retrieval:} cluster/partition the graph hierarchically; perform coarse graph search then refine locally~\cite{zhong2013gtree,malkov2020hnsw,medicalgraphrag2025}.
+ 
+  \item \textbf{Execution order optimization:} adaptively prioritize high-prize nodes or low-cost edges based on workload statistics.  
+\end{enumerate}
+
+\end{frame}
+
+% =========================================================
+% Slide: Conclusion (Whole Tutorial)
+% =========================================================
+
+\begin{frame}{Conclusion: The Road Ahead for GraphRAG}
+\small
+
+%\textbf{Key Insight:}  
+%GraphRAG represents a paradigm shift: bridging \textbf{databases} and \textbf{language models}  by retrieving structured subgraphs as evidence for neural reasoning.
+
+%\vspace{-0.5em}
+\textbf{1. What We Covered}
+\vspace{-0.5em}
+\begin{itemize}\scriptsize
+  \item \textbf{Part 1-2:} Motivation and Tasks: why GraphRAG matters; multi-hop, KG-based, and explainable QA benchmarks (e.g., HotpotQA).  
+  \item \textbf{Part 3:} Processing Pipeline: query $\rightarrow$ subgraph (MST/PCST) $\rightarrow$ prompt $\rightarrow$ LLM; systems such as G-Retriever, Microsoft GraphRAG, and KG$^{2}$RAG.  
+  \item \textbf{Part 4:} Fundamental Issues: tension between \textbf{accuracy} and \textbf{efficiency}.
+\end{itemize}
+
+\mypause
+\vspace{-0.5em}
+\textbf{2. Core Research Directions}
+\vspace{-0.5em}
+\begin{enumerate}\scriptsize
+  \item \textbf{Decouple factual memory from reasoning:} externalize facts to DBs, internalize inference within LLMs.  
+  \item \textbf{Meta-reasoner for adaptive usage:} predict when GraphRAG yields benefit vs. overhead.  
+  \item \textbf{Database-style acceleration:} caching, indexing, and hierarchical search for million-node KGs.
+\end{enumerate}
+
+\mypause
+\vspace{-0.5em}
+\textbf{Final Message:}  
+\textcolor{red}{GraphRAG is an interesting research field for database researchers leveraging LLM and graphs.}
+
+\end{frame}
+
+
+
+\begin{frame}[allowframebreaks]{References}
+  \printbibliography
+\end{frame}
+
+\begin{longversion}
+% --- Appendix Title Slide ---
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\Huge \textbf{Appendix}} \\[6pt]
+  %{\large (Additional Metrics, Examples, and Details)}
+  \vfill
+\end{frame}
+
+% =========================================================
+% Structural Analysis of DBpedia (Rossanez et al., KEOD 2023)
+% =========================================================
+\begin{frame}{Structural Analysis of DBpedia}
+\footnotesize
+
+\textbf{Observation:}  
+DBpedia shows a \textbf{heavy-tailed} but not truly \textbf{scale-free} degree distribution~\cite{rossanez2023kgcomplex}.
+
+\begin{itemize}\scriptsize
+  \item Both in- and out-degree frequencies decrease exponentially;  
+        almost all nodes have $\le$10 links, and hub nodes are virtually absent.
+  \item The limited tail length indicates a \textbf{sparse network} rather than a hub-dominated one.
+  \item Low clustering coefficients further suggest that DBpedia only weakly exhibits small-world properties.
+\end{itemize}
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.8\linewidth]{figs/DBPedia.png}
+  %\caption{\footnotesize Degree distributions of DBpedia~\cite{rossanez2023kgcomplex}. Heavy-tailed shape with no clear hub dominance.}
+\end{figure}
+
+\end{frame}
+\end{longversion}
+
+
+\end{document}
