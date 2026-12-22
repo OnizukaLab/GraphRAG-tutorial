@@ -8,7 +8,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 PAGE = (Path(__file__).parent / "scene.html").resolve().as_uri()
-FPS, END, WORKERS = 60, 61.5, 6
+FPS, END, WORKERS = 60, 64.5, 6
 
 
 def shots(jobs):

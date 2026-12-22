@@ -1,7 +1,7 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0}</style></head><body><canvas id="c" width="1280" height="720"></canvas><script>
 // LatentRAG の説明動画（1280x720）。draw(t) が時刻 t 秒の絵を描く。書き出しは render.py。
 const c=document.getElementById('c'),g=c.getContext('2d');
-const START=[0,9.8,21,36,53.5], END=61.5, FADE=0.6;
+const START=[0,9.8,21,36,56.5], END=64.5, FADE=0.6;
 const F=(px,w=600)=>`${w} ${px}px "Segoe UI","Yu Gothic UI","Meiryo",sans-serif`;
 const DG='#00503c',INK='#1f2d2a',BL='#8cc4ff',OR='#ffb050',GR='#b5f08c',RED='#b23a2a';
 const cl=x=>Math.max(0,Math.min(1,x)), ez=x=>{x=cl(x);return x*x*(3-2*x)}, at=(t,a,d=.5)=>ez((t-a)/d);
@@ -30,10 +30,16 @@ function typed(s,x,y,w,px,col,p,hot){g.font=F(px,500);g.textAlign='left';g.textB
     g.fillStyle=col;g.fillText(k[i],cx,cy);cx+=m+g.measureText(' ').width}}
 function vec(x,y,n,per,a){for(let i=0;i<n;i++){const X=x+(i%per)*31,Y=y+Math.floor(i/per)*31;g.save();g.shadowColor=OR;g.shadowBlur=14*a;g.globalAlpha*=a;g.fillStyle=['#ffb050','#ffc77f','#f29a35','#ffd9a3'][(i*7+n)%4];g.beginPath();g.roundRect(X,Y,25,25,5);g.fill();g.restore()}}
 const TH=["I need to find the place of birth of Clara Novello's father. I'll search for it.","I found out that Clara Novello's father is Vincent Novello. Now I need to find the place of birth of Vincent Novello."];
-const SQ=["Clara Novello's father","place of birth of Vincent Novello"], RS=[["父は","Vincent Novello"],["出生地は","London"]];
-function heads(dark,a){A(a,()=>{const k=dark?'#fff':DG;tx('思考',110,170,24,k);tx('検索文（サブクエリ）',560,170,24,k);tx('検索結果',980,170,24,k)})}
+const SQ=["Clara Novello's father","place of birth of Vincent Novello"], RS=[["父","Vincent Novello"],["出生地","London"]];
+function heads(dark,a){A(a,()=>{const k=dark?'#fff':DG;tx('思考',110,170,24,k);tx('検索文（サブクエリ）',560,170,24,k);tx('取り出した文書',972,170,24,k)})}
 function card(i,y,dark){box(80,y,1120,140,16,dark?'rgba(8,60,46,.92)':'#fff',dark?'rgba(110,190,160,.55)':'#d5e2dc');g.fillStyle=dark?'#2f9a7a':'#8cc7b4';g.fillRect(80,y+18,6,104)}
-function result(i,y,dark,a){A(a,()=>{tx(RS[i][0],980,y+48,22,dark?'#cfe':'#51605b');tx(RS[i][1],980,y+86,26,dark?GR:DG)})}
+// 検索結果は「既存の文書」の紙として描き、該当する語にマーカーを引く（生成した文に見せない）
+function result(i,y,dark,a){A(a,()=>{const X=972,Y=y+10,W=216,H=120,f=24;g.save();g.shadowColor='rgba(0,0,0,.3)';g.shadowBlur=10;g.shadowOffsetY=3;
+  g.beginPath();g.moveTo(X,Y);g.lineTo(X+W-f,Y);g.lineTo(X+W,Y+f);g.lineTo(X+W,Y+H);g.lineTo(X,Y+H);g.closePath();g.fillStyle='#fbfaf5';g.fill();g.restore();g.strokeStyle='#9aa8a2';g.lineWidth=1.5;g.stroke();
+  g.beginPath();g.moveTo(X+W-f,Y);g.lineTo(X+W-f,Y+f);g.lineTo(X+W,Y+f);g.closePath();g.fillStyle='#d9ddd6';g.fill();g.stroke();
+  tx('既存の文書',X+12,Y+20,17,'#5b6964');g.fillStyle='#cfd5d0';[[12,38,192],[12,88,192],[12,102,130]].forEach(b=>g.fillRect(X+b[0],Y+b[1],b[2],6));
+  g.font=F(18);const w=g.measureText(RS[i][0]+' ').width;g.font=F(19);const v=g.measureText(RS[i][1]).width;g.fillStyle='#ffe66b';g.fillRect(X+12+w-2,Y+53,v+5,26);
+  tx(RS[i][0],X+12,Y+67,18,'#51605b');tx(RS[i][1],X+12+w,Y+67,19,INK)})}
 const SC=[
  t=>{bg(true);A(at(t,-1),()=>{const y=215;[[555,y,OR],[640,y,OR],[725,y,OR]].forEach((p,i)=>A(at(t,.2+i*.35),()=>{g.save();g.shadowColor=OR;g.shadowBlur=26;g.fillStyle=p[2];g.beginPath();g.roundRect(p[0]-19,p[1]-19,38,38,8);g.fill();g.restore()}));
    A(1,()=>{arrow(580,614,y,'#fff',at(t,1.2,.4));arrow(665,699,y,'#fff',at(t,1.6,.4))});
@@ -51,8 +57,8 @@ const SC=[
  t=>{bg(true);tx('LatentRAG：ベクトルのまま検索',80,95,44,'#fff');heads(true,1);
    [[1.6,195],[7.0,350]].forEach(([a,y],i)=>A(at(t,a-.8,.4),()=>{card(i,y,true);A(at(t,a,.35),()=>{vec(110,y+45,4,4,1);tx('ベクトル4個',110,y+96,21,'#ffd9a3')});A(at(t,a+1.2,.3),()=>arrow(270,540,y+58,'#fff',at(t,a+1.2,.35)));
      A(at(t,a+1.6,.35),()=>{vec(560,y+30,16,8,1);tx('ベクトル16個',560,y+110,21,'#ffd9a3')});A(at(t,a+2.8,.3),()=>{arrow(830,962,y+58,'#fff',at(t,a+2.8,.35));tx('検索器',893,y+32,21,GR,'center')});result(i,y,true,at(t,a+3.3,.3))}));
-   A(at(t,4.6),()=>{if(t<11)A(1-at(t,10.4),()=>tx('それぞれ1回の計算でまとめて得る',640,540,29,'#ffd9a3','center'))});
-   A(at(t,12.2),()=>{box(400,522,480,72,34,GR,'#fff');tx('回答：London',640,559,32,INK,'center')});A(at(t,13.2),()=>tx('文章で生成するのは、最後の回答だけ',640,645,31,'#fff','center'))},
+   A(at(t,4.6),()=>{if(t<15.2)A(1-at(t,14.6),()=>tx('それぞれ1回の計算でまとめて得る',640,540,29,'#ffd9a3','center'))});
+   A(at(t,15.4),()=>{box(400,522,480,72,34,GR,'#fff');tx('回答：London',640,559,32,INK,'center')});A(at(t,16.2),()=>tx('文章で生成するのは、最後の回答だけ（文書は検索で取り出したもの）',640,645,31,'#fff','center'))},
  t=>{bg(true);tx('精度は同程度のまま、約90%短縮',80,95,44,'#fff');tx('推論時間（1問あたり）',80,190,26,'#cfe');
    const p=at(t,.6,1.6),q=at(t,1.4,.5);tx('従来（Search-R1）',80,250,27,'#fff');box(80,275,1000*p+2,58,10,'#d9705c');A(at(t,2),()=>tx('5.4秒',1100,304,32,'#fff'));
    tx('LatentRAG',80,385,27,'#fff');box(80,410,111*q+2,58,10,OR);A(at(t,2),()=>tx('0.6秒',212,439,32,OR));
