@@ -733,41 +733,6 @@ $m$ hop 拡張＋\textbf{MST} によるフィルタ・整列 \\
 \textbf{(1) KG上のサブグラフ最適化}，\textbf{(2) コミュニティ要約}，\textbf{(3) KGガイドのチャンク拡張}．
 \end{frame}
 
-% --- NEW: iterative retrieval (IRCoT) as the non-graph alternative ---
-\begin{frame}{グラフを使わない対抗馬：反復検索（IRCoT）}
-\footnotesize
-\textbf{問題：} 質問だけを使う1回の検索（retrieve-and-read）では多段質問に足りない．
-\textbf{次に何を検索すべきかは，そこまでに導いた内容に依存する}~\cite{ircot2023}．
-
-\vspace{-0.2em}
-\textbf{IRCoT}（ACL 2023）~\cite{ircot2023}：Chain-of-Thought（CoT）の1文生成と検索を\textbf{交互}に行う．
-\vspace{-0.4em}
-\begin{enumerate}\footnotesize
-  \item 質問で検索 $\rightarrow$ 段落A を取得．
-  \item CoT を1文生成：「MVP は Buddy Hield」．\textbf{この文を次の検索クエリにする}．
-  \item 段落B を取得 $\rightarrow$ CoT を続ける：「Buddy Hield は Sacramento Kings に所属」$\rightarrow$ 回答．
-\end{enumerate}
-
-\vspace{-0.2em}
-\centering
-\setlength{\tabcolsep}{5pt}
-\renewcommand{\arraystretch}{1.1}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}
-                                 >{\raggedright\arraybackslash}X
-                                 >{\raggedright\arraybackslash}X@{}}
-\toprule
- & \textbf{反復検索（IRCoT など）} & \textbf{GraphRAG} \\
-\midrule
-bridge entity の発見 & \textbf{クエリ時}にLLMが文として生成 & \textbf{索引時}にグラフの辺として保持 \\
-クエリ時のLLM呼び出し & ホップ数に応じて複数回 & 1回（検索はグラフ演算） \\
-索引コスト & 通常RAGと同じ & グラフ構築が必要 \\
-\bottomrule
-\end{tabularx}
-
-\vspace{0.3em}
-\raggedright
-{\scriptsize \textbf{Part 4 との関係：} HippoRAG は単一ステップの検索で IRCoT と同等以上を狙い，LatentRAG は反復検索そのものを高速化する．}
-\end{frame}
 
 % --- NEW: LLM-light graph indexing (larger type, less text) ---
 \begin{frame}{索引構築コストを下げる流れ：LightRAG, LazyGraphRAG, LinearRAG}
@@ -829,7 +794,7 @@ HippoRAG 2  & 1147.01 & 1.694  & 4.98 & 1.22 & 58.85 \\
 \begin{frame}{Part 2：まとめ}
 \begin{itemize}
   \item \textbf{関係をいつ計算するか}が設計の分かれ目：
-        索引時にグラフとして保持する（GraphRAG）か，クエリ時にLLMが反復して導く（IRCoT）か．
+        索引時にグラフとして保持する（GraphRAG）か，クエリ時にLLMが反復して導く（agentic RAG，Part 4）か．
   \vspace{0.5em}
   \item \textbf{グラフの使い方は一つではない：}
         サブグラフ最適化（G-Retriever, KG$^{2}$RAG），コミュニティ要約（Microsoft GraphRAG）．
@@ -1335,7 +1300,7 @@ $\rightarrow$ \textbf{グラフをどう作り，どう辿り，どこで推論�
         $\boldsymbol{\pi} = \alpha\,\mathbf{s} + (1-\alpha)\,P^{\top}\boldsymbol{\pi}$
   \item スコアをパッセージに集約し，上位をLLMへ．
 \end{enumerate}
-\textbf{効果：} \textbf{1回の検索}でマルチホップ．IRCoTと同等以上の精度で，10--20倍低コスト・6--13倍高速．
+\textbf{効果：} \textbf{1回の検索}でマルチホップ．検索を繰り返す方式と同等以上の精度で，10--20倍低コスト・6--13倍高速．
 \end{column}
 
 \begin{column}{0.42\linewidth}
@@ -1445,7 +1410,8 @@ LLMへの入力 & トリプル列・グラフ埋め込み & 元のパッセー�
 \begin{frame}{動向2 (1/3)：agentic RAG --- LLMが自分で検索を繰り返す}
 \footnotesize
 \textbf{agentic RAG とは：} LLMが「\textbf{次に何を調べるか}」を自分で考え，答えがそろうまで検索を繰り返すRAG．
-{\scriptsize（IRCoT（Part 2）と同じ反復検索の仲間．検索を続けるか，回答するかもLLMが決める．）}
+\\
+\textbf{GraphRAGとの違い：} GraphRAGは関係を\textbf{索引時}にグラフとして持ち，agentic RAGは\textbf{クエリ時}にLLMが見つける．
 
 \vspace{0.4em}
 \textbf{例}~\cite{latentrag2026}\textbf{：} \emph{What is the place of birth of Clara Novello's father?}（Clara Novello の父の出生地は？）
@@ -1654,7 +1620,7 @@ A-MEM~\cite{amem2025} & ノート＋リンクのグラフ & 新しいノート�
 \vspace{-0.5em}
 \begin{itemize}\footnotesize
   \item \textbf{Part 1：} GraphRAGの必要性（bridge entity を辿る検索）．
-  \item \textbf{Part 2：} サブグラフ最適化（G-Retriever, KG$^{2}$RAG），コミュニティ要約（Microsoft GraphRAG），反復検索との違い，索引の品質とコスト．
+  \item \textbf{Part 2：} サブグラフ最適化（G-Retriever, KG$^{2}$RAG），コミュニティ要約（Microsoft GraphRAG），索引の品質とコスト．
   \item \textbf{Part 3：} 4つの質問タイプ，ベンチマークと評価指標．
   \item \textbf{Part 4：} 根本課題（精度と効率）と3つの動向：\textbf{PPRによる連想検索}，\textbf{潜在空間でのRAG}，\textbf{RAGと記憶管理の共通性}．
 \end{itemize}
