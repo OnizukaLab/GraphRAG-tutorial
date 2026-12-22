@@ -24,6 +24,7 @@
 \usetikzlibrary{arrows.meta, fit, positioning, shapes.geometric, shadows, decorations.pathreplacing}
 % --- 説明動画のURL（スライド「説明動画：GraphRAGの動作」からリンク） ---
 \newcommand{\demovideobase}{https://onizukalab.github.io/GraphRAG-tutorial/videos}
+\newcommand{\demovideo}[1]{\href{\demovideobase/#1}{\scriptsize$\blacktriangleright$\,\textbf{説明動画}}}
 %\usetikzlibrary{fit,positioning}
 
 % --- long version の表示切り替えスイッチ ---
@@ -384,7 +385,7 @@ GraphRAGは\textbf{関係を明示的にモデル化}することでRAGを拡張
 \end{columns}
 
 \vspace{0.6em}
-{\scriptsize \textbf{説明動画：}\href{\demovideobase/graphrag_bridge_ja.mp4}{OnizukaLab/GraphRAG-tutorial/videos/graphrag\_bridge\_ja.mp4}
+{\scriptsize \demovideo{graphrag_bridge_ja.mp4}
 \quad ※ 所属は作成時点．}
 \end{frame}
 
@@ -546,7 +547,7 @@ GraphRAGの使い方は一つではない．ここでは代表的な\textbf{サ�
 \end{columns}
 
 \vspace{-0.2em}
-{\tiny \textbf{説明動画：}\href{\demovideobase/gpcst_subgraph_ja.mp4}{OnizukaLab/GraphRAG-tutorial/videos/gpcst\_subgraph\_ja.mp4}\\
+{\tiny \demovideo{gpcst_subgraph_ja.mp4}\\
 \textbf{図の読み方：}ノード内の数値＝賞金 $p(v)$（濃いほど高い），辺上の数値＝コスト $c(e)$，\textbf{太線}＝選択された木，\checkmark{}＝被覆済み．\\
 \textbf{目的関数}（$\lambda\!=\!1$，数値は説明用）：コスト $2$ $+$ ペナルティ $0$ $-$ 賞金 $2.65$ $=-0.65$．}
 
@@ -1218,109 +1219,96 @@ Part 4: 研究方向（2026年版）\\ PPRによる連想検索・潜在空間�
 % =========================================================
 \begin{frame}{GraphRAG研究の全体像（2026年版）}
 \small
-
-\textbf{主張：}
-検索パイプライン（G-Retriever，Microsoft GraphRAG，KG$^{2}$RAG）は進展したが，
-GraphRAGが通常RAGを下回る場面も多いと報告されている~\cite{xiang2026whengraphs}．
-2025--2026年の研究は，\textbf{グラフをどう作り，どう辿り，どこで推論するか}を設計し直している．
+\textbf{現状：} 検索の仕組みは進展したが，GraphRAGが\textbf{通常RAGを下回る場面も多い}と報告されている~\cite{xiang2026whengraphs}．
+$\rightarrow$ \textbf{グラフをどう作り，どう辿り，どこで推論するか}の再設計へ．
 
 \vspace{0.3em}
-\textbf{本パートの構成：} まず\textbf{根本課題}を精度・効率の2軸で整理し，次に3つの\textbf{動向}を紹介する．
+\textbf{本パートの構成：} \textbf{根本課題}（精度・効率）$\rightarrow$ 3つの\textbf{動向}
 
 \mypause
 \vspace{0.4em}
 \begin{columns}[t,onlytextwidth]
   \begin{column}{0.32\linewidth}
-    \begin{block}{\footnotesize 動向1：PPRによる連想検索}
-    \scriptsize
-    サブグラフ最適化（PCST/MST）から，グラフ上の\textbf{スコア伝播}へ．\\[2pt]
+    \begin{block}{\small 動向1：連想検索}
+    \footnotesize
+    サブグラフ最適化から，グラフ上の\textbf{スコア伝播}（PPR）へ．\\[2pt]
     HippoRAG~\cite{hipporag2024}，HippoRAG 2~\cite{hipporag2_2025}
     \end{block}
   \end{column}
   \begin{column}{0.32\linewidth}
-    \begin{block}{\footnotesize 動向2：潜在空間でのRAG}
-    \scriptsize
-    思考・サブクエリをテキストで生成せず，\textbf{連続的な潜在空間}で推論と検索を行う．\\[2pt]
+    \begin{block}{\small 動向2：潜在空間でのRAG}
+    \footnotesize
+    途中の思考と検索文を文章にせず，\textbf{ベクトルのまま}扱う．\\[2pt]
     LatentRAG~\cite{latentrag2026}
     \end{block}
   \end{column}
   \begin{column}{0.32\linewidth}
-    \begin{block}{\footnotesize 動向3：RAG＝記憶管理}
-    \scriptsize
-    RAGを\textbf{長期記憶}として捉え直す．LLM対話の記憶管理と課題を共有．\\[2pt]
+    \begin{block}{\small 動向3：RAG＝記憶管理}
+    \footnotesize
+    RAGを，LLM対話の\textbf{長期記憶}と同じ問題として捉える．\\[2pt]
     Mem0~\cite{mem0_2025}，Zep~\cite{zep2025} など
     \end{block}
   \end{column}
 \end{columns}
-
 \end{frame}
 
 
 \begin{frame}{GraphRAG：精度指向の根本課題}
-\footnotesize
-\vspace{-0.5em}
-\textbf{問い：}  
-\textit{なぜ現行GraphRAGは，KGとLLMの意味・構造一貫性や検証可能な推論を保証しにくいのか？}
-
-\vspace{-0.5em}
+\small
 \textbf{1. 意味整合（Semantic Alignment）問題}
-\vspace{-0.5em}
-\begin{itemize}\scriptsize
-  \item KGは\textbf{構造的隣接}を表現する一方，LLMは\textbf{意味埋め込み空間}で動く；\textbf{表現が本質的に整合しない}~\cite{han2024retrieval-augmented-generation-graphs, peng2024graphrag-survey}.
-  \item \textbf{Open：} 意味と構造の両方を保つように，\textbf{KG埋め込みとLLM埋め込みをどう整合}させるか~\cite{peng2024graphrag-survey}？
+\vspace{-0.4em}
+\begin{itemize}\footnotesize
+  \item KGは\textbf{構造的な隣接}，LLMは\textbf{意味の埋め込み}で表現し，両者は整合しない~\cite{han2024retrieval-augmented-generation-graphs, peng2024graphrag-survey}．
+  \item \textbf{Open：} \textbf{KG埋め込みとLLM埋め込みをどう整合}させるか？
 \end{itemize}
 
 \mypause
-\vspace{-0.5em}
+\vspace{-0.3em}
 \textbf{2. 合成性崩壊（Compositionality Collapse）}
-\vspace{-0.5em}
-\begin{itemize}\scriptsize
-  \item \textbf{グラフをトリプル列（A $\!\rightarrow\!$ B $\!\rightarrow\!$ C）にシリアライズすると，multi-hop依存とパス一貫性が壊れる}~\cite{han2024retrieval-augmented-generation-graphs}. これはLLMではなく\textbf{シリアライズに伴う構造損失}に起因し，グラフ拡張戦略が必要となる~\cite{peng2024graphrag-survey}.
-  \item \textbf{Open：} 合成構造を保ったまま\textbf{グラフをどうシリアライズ}するか~\cite{peng2024graphrag-survey}？
+\vspace{-0.4em}
+\begin{itemize}\footnotesize
+  \item グラフをトリプル列に\textbf{シリアライズすると，multi-hop の依存関係が壊れる}~\cite{han2024retrieval-augmented-generation-graphs, peng2024graphrag-survey}．
+  \item \textbf{Open：} 構造を保ったまま\textbf{グラフをどうシリアライズ}するか？
 \end{itemize}
 
 \mypause
-\vspace{-0.5em}
+\vspace{-0.3em}
 \textbf{3. 検証可能性（Verifiability）不足}
-\vspace{-0.5em}
-\begin{itemize}\scriptsize
+\vspace{-0.4em}
+\begin{itemize}\footnotesize
   \item \textbf{答えが正しくても，取得サブグラフに基づくとは限らない}（例：LLMの内部知識で回答）．
   \item \textbf{Open：} ①回答の各主張はサブグラフに支持されるか（\textbf{整合性}）\ ②サブグラフを変えると回答も変わるか（\textbf{依存性}）をどう測るか？
 \end{itemize}
-
 \end{frame}
 
 
 \begin{frame}{GraphRAG：効率指向の根本課題}
-\footnotesize
-
-\textbf{問い：}  
-\textit{最小限だが十分な根拠を保ちつつ，スケーラブルな検索と推論をどう実現するか？}
-
+\small
 \textbf{4. 探索計算量 vs. 根拠最小性}
-\vspace{-0.5em}
-\begin{itemize}\scriptsize
-  \item \textbf{探索を狭めれば高速だが重要根拠を落とすリスク}があり，広げるとmulti-hop経路が組合せ爆発（しばしば指数）する~\cite{peng2024graphrag-survey,saxena2020embedkgqa,yang2023complexqa-beam}.  
-  \item \textbf{Open：} 完全性と効率を両立する\textbf{“最小だが十分”なサブグラフ}をどう同定するか？
+\vspace{-0.4em}
+\begin{itemize}\footnotesize
+  \item 探索を狭めると\textbf{重要な根拠を落とし}，広げると\textbf{経路が組合せ爆発}する~\cite{peng2024graphrag-survey,saxena2020embedkgqa,yang2023complexqa-beam}．
+  \item \textbf{Open：} \textbf{“最小だが十分”なサブグラフ}をどう同定するか？
 \end{itemize}
 
 \mypause
+\vspace{-0.3em}
 \textbf{5. コンテキスト予算配分}
-\vspace{-0.5em}
-\begin{itemize}\scriptsize
+\vspace{-0.4em}
+\begin{itemize}\footnotesize
   \item \textbf{限られたコンテキスト}に入れるノード・エッジ・文章の選別が不可避~\cite{borgeaud2022retro}．
   \item 構造的重要度・質問との関連度・推論への寄与の両立が必要~\cite{shi2024replug,han2024tokenbudget}．
   \item \textbf{Open：} 予算内で\textbf{何をどの粒度で入れるか}を決める方策をどう学習するか？
 \end{itemize}
 
 \mypause
+\vspace{-0.3em}
 \textbf{6. グラフ構築コストとドリフト}
-\vspace{-0.5em}
-\begin{itemize}\scriptsize
-  \item \textbf{大規模KGの構築・更新は高コスト}であり，時間的／意味的ドリフトに脆弱~\cite{liu2024fastckge,yan2021dynamickgalign}.  
-  \item \textbf{Open：} 進化するGraphRAGのために，\textbf{ドリフト耐性}と\textbf{コスト上限}を両立するKG更新の枠組みをどう設計するか？
+\vspace{-0.4em}
+\begin{itemize}\footnotesize
+  \item 大規模KGの\textbf{構築・更新は高コスト}で，知識の変化（ドリフト）に弱い~\cite{liu2024fastckge,yan2021dynamickgalign}．
+  \item \textbf{Open：} \textbf{変化への追従}と\textbf{コスト上限}を両立するKG更新をどう設計するか？
 \end{itemize}
-
 \end{frame}
 
 
@@ -1328,35 +1316,31 @@ GraphRAGが通常RAGを下回る場面も多いと報告されている~\cite{xi
 % Trend 1 (1/3): HippoRAG
 % =========================================================
 \begin{frame}{動向1 (1/3)：HippoRAG --- Personalized PageRank による連想検索}
-\scriptsize
-\textbf{着想：} 人の長期記憶の\textbf{海馬索引理論}．新皮質＝LLM，海馬傍回＝検索エンコーダ，海馬＝\textbf{KG＋Personalized PageRank（PPR）}に対応させる~\cite{hipporag2024}．
+\footnotesize
+\textbf{着想：} 人の長期記憶（\textbf{海馬索引理論}）にならい，海馬の役割を\textbf{KG＋Personalized PageRank（PPR）}が担う~\cite{hipporag2024}．
 
-\vspace{0.2em}
+\vspace{0.3em}
 \begin{columns}[T,totalwidth=\linewidth]
-\begin{column}{0.55\linewidth}
+\begin{column}{0.56\linewidth}
 \textbf{オフライン索引}
-\vspace{-0.4em}
-\begin{itemize}\scriptsize
-  \item LLMの OpenIE でトリプルを抽出し\textbf{スキーマレスKG}を構築．埋め込みが近い名詞句に\textbf{同義語エッジ}を追加．
+\vspace{-0.3em}
+\begin{itemize}\footnotesize
+  \item LLMでトリプルを抽出してKGを構築し，似た名詞句を\textbf{同義語エッジ}で結ぶ．
 \end{itemize}
 \textbf{オンライン検索}
-\vspace{-0.4em}
-\begin{enumerate}\scriptsize
-  \item 質問から固有表現を抽出し，KGノードにリンク（\textbf{シード}）．
-  \item シードを再出発分布 $\mathbf{s}$ として \textbf{PPR} を実行：
+\vspace{-0.3em}
+\begin{enumerate}\footnotesize
+  \item 質問中の固有表現をKGノードにリンク（\textbf{シード}）．
+  \item シードから \textbf{PPR} を実行：
         $\boldsymbol{\pi} = \alpha\,\mathbf{s} + (1-\alpha)\,P^{\top}\boldsymbol{\pi}$
-  \item ノードのスコアをパッセージへ集約し，上位パッセージをLLMへ．
+  \item スコアをパッセージに集約し，上位をLLMへ．
 \end{enumerate}
-\textbf{ポイント}
-\vspace{-0.4em}
-\begin{itemize}\scriptsize
-  \item 複数シードに\textbf{同時に近い}ノード（＝bridge entity）のスコアが高い．\textbf{1回の検索}でマルチホップ．
-  \item 反復検索（IRCoT）と同等以上で，10--20倍低コスト・6--13倍高速．
-\end{itemize}
+\textbf{効果：} \textbf{1回の検索}でマルチホップ．IRCoTと同等以上の精度で，10--20倍低コスト・6--13倍高速．
 \end{column}
 
-\begin{column}{0.45\linewidth}
+\begin{column}{0.42\linewidth}
 \centering
+\resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[
   font=\tiny,
   n/.style={circle, draw=black!50, minimum size=0.82cm, inner sep=0pt, align=center},
@@ -1374,12 +1358,12 @@ GraphRAGが通常RAGを下回る場面も多いと報告されている~\cite{xi
   \node[blue!70!black]   at (0,0.62)   {シード};
   \node[blue!70!black]   at (4.6,0.62) {シード};
   \node[orange!90!black] at (2.3,0.45) {PPRスコア最大};
-\end{tikzpicture}
+\end{tikzpicture}}
 
-\vspace{0.2em}
-{\tiny 質問例~\cite{hipporag2024}：``Which Stanford professor works on the neuroscience of Alzheimer's?''\\
-色の濃さ＝PPRスコア．2つのシードの両方に繋がるノードに確率が集まる．\\
-\textbf{説明動画：}\href{\demovideobase/hipporag_ppr_ja.mp4}{videos/hipporag\_ppr\_ja.mp4}}
+\vspace{0.3em}
+{\scriptsize 質問例~\cite{hipporag2024}：``Which Stanford professor works on the neuroscience of Alzheimer's?''\\
+両方のシードに繋がるノードに確率が集まる．\\[0.2em]
+\demovideo{hipporag_ppr_ja.mp4}}
 \end{column}
 \end{columns}
 \end{frame}
@@ -1388,73 +1372,70 @@ GraphRAGが通常RAGを下回る場面も多いと報告されている~\cite{xi
 % Trend 1 (2/3): HippoRAG 2
 % =========================================================
 \begin{frame}{動向1 (2/3)：HippoRAG 2 --- RAGから「記憶」へ}
-\scriptsize
-\textbf{問題意識：} グラフ系RAGは，複数の事実の連結や長文の全体理解を改善したが，\textbf{単純な事実QAでは標準RAGを大きく下回る}~\cite{hipporag2_2025}．
+\footnotesize
+\textbf{問題意識：} グラフ系RAGは，\textbf{単純な事実QAでは標準RAGを大きく下回る}~\cite{hipporag2_2025}．
 
-\vspace{-0.2em}
+\vspace{0.1em}
 \textbf{HippoRAGからの改良点}（ICML 2025）
-\vspace{-0.4em}
-\begin{enumerate}\scriptsize
-  \item \textbf{パッセージノードの統合：} 各パッセージをノードとしてKGに入れ，抽出元の名詞句と ``contains'' エッジで接続（疎な概念と密な文脈の統合）．
+\vspace{-0.3em}
+\begin{enumerate}\footnotesize
+  \item \textbf{パッセージもノードに：} 原文をKGに組み込み，文脈を保つ．
   \item \textbf{質問全体をトリプルに照合：} エンティティだけでなく関係・文脈も考慮して起点を選択．
-  \item \textbf{Recognition memory：} 検索したトリプルをLLMがフィルタし，無関係なシードを除く．
-  \item \textbf{PPR：} フィルタ後の名詞句ノード＋パッセージノードをシードとし（重み係数で両者を調整），PPRスコアでパッセージを順位付け．
+  \item \textbf{LLMによる選別：} 検索したトリプルから，無関係なものを除いてPPRを実行．
 \end{enumerate}
 
-\vspace{-0.6em}
+\vspace{-0.2em}
 \centering
-\setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{0.92}
-\begin{tabular}{l cc cccc c c}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{l cc cc c c}
 \toprule
- & \multicolumn{2}{c}{\textbf{単純な事実}} & \multicolumn{4}{c}{\textbf{複数の事実の連結}} & \textbf{長文の全体理解} & \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-7}\cmidrule(lr){8-8}
-\textbf{QA F1} & NQ & PopQA & MuSiQue & 2Wiki & HotpotQA & LV-Eval & NarrativeQA & \textbf{Avg} \\
+ & \multicolumn{2}{c}{\textbf{単純な事実}} & \multicolumn{2}{c}{\textbf{複数の事実の連結}} & \textbf{長文の全体理解} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-6}
+\textbf{QA F1} & NQ & PopQA & MuSiQue & 2Wiki & NarrativeQA & \textbf{Avg} \\
 \midrule
-NV-Embed-v2（標準RAG） & 61.9 & 55.7 & 45.7 & 61.5 & 75.3 & 9.8 & 25.7 & 57.0 \\
-RAPTOR         & 50.7 & \textbf{56.2} & 28.9 & 52.1 & 69.5 & 5.0 & 21.4 & 48.8 \\
-GraphRAG       & 46.9 & 48.1 & 38.5 & 58.6 & 68.6 & 11.2 & 23.0 & 49.6 \\
-HippoRAG       & 55.3 & 55.9 & 35.1 & \textbf{71.8} & 63.5 & 8.4 & 16.3 & 53.1 \\
-\textbf{HippoRAG 2} & \textbf{63.3} & \textbf{56.2} & \textbf{48.6} & 71.0 & \textbf{75.5} & \textbf{12.9} & \textbf{25.9} & \textbf{59.8} \\
+標準RAG（NV-Embed-v2） & 61.9 & 55.7 & 45.7 & 61.5 & 25.7 & 57.0 \\
+GraphRAG       & 46.9 & 48.1 & 38.5 & 58.6 & 23.0 & 49.6 \\
+HippoRAG       & 55.3 & 55.9 & 35.1 & \textbf{71.8} & 16.3 & 53.1 \\
+\textbf{HippoRAG 2} & \textbf{63.3} & \textbf{56.2} & \textbf{48.6} & 71.0 & \textbf{25.9} & \textbf{59.8} \\
 \bottomrule
 \end{tabular}
 
 \vspace{0.2em}
 \raggedright
-{\tiny 文献~\cite{hipporag2_2025} Table 2 より抜粋（リーダ：Llama-3.3-70B）．要点：\textbf{3種の記憶タスクすべてで標準RAGを上回る}．}
+{\scriptsize 文献~\cite{hipporag2_2025} Table 2 より抜粋．Avg は，省略した HotpotQA と LV-Eval も含む全7データセットの平均．}
 \end{frame}
 
 % =========================================================
 % Trend 1 (3/3): Subgraph optimization vs PPR
 % =========================================================
 \begin{frame}{動向1 (3/3)：サブグラフ最適化 vs. スコア伝播}
-\scriptsize
+\footnotesize
 \centering
 \setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.16\linewidth}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.13\linewidth}
                                  >{\raggedright\arraybackslash}X
                                  >{\raggedright\arraybackslash}X@{}}
 \toprule
 \textbf{観点} & \textbf{サブグラフ最適化（Part 2）} & \textbf{スコア伝播（PPR）} \\
 \midrule
-代表 & G-Retriever（PCST），KG$^{2}$RAG（MST） & HippoRAG，HippoRAG 2，LinearRAG（重要度集約） \\
-検索の出力 & \textbf{連結サブグラフ}（根拠パスが明示的） & ノード／パッセージの\textbf{スコア順位}（パスは暗黙） \\
+代表 & G-Retriever，KG$^{2}$RAG & HippoRAG，HippoRAG 2，LinearRAG \\
+検索の出力 & \textbf{連結サブグラフ} & ノード／パッセージの\textbf{スコア順位} \\
 LLMへの入力 & トリプル列・グラフ埋め込み & 元のパッセージ（原文） \\
-強み & 説明可能性，コンパクトな根拠 & 原文を保持，ノイズの多いKGに頑健，単一ステップでマルチホップ \\
-弱み & KG品質とシリアライズに依存 & 根拠パスの提示が弱い，グラフ規模に応じた反復計算 \\
+強み & 根拠パスが明示的 & 原文を保持，KGのノイズに頑健 \\
+弱み & KGの品質に依存 & 根拠パスが見えにくい \\
 \bottomrule
 \end{tabularx}
 
-\vspace{0.4em}
+\vspace{0.5em}
 \raggedright
 \textbf{未解決の課題（データベース的観点）}
-\vspace{-0.4em}
-\begin{itemize}\scriptsize
-  \item \textbf{スケール：} コーパス全体のグラフ上でのPPR反復は，グラフが大きくなるほど重い．
-        局所的な push 型近似や，クエリに関連する部分グラフへの限定，結果のキャッシュ・索引化が鍵．
+\vspace{-0.3em}
+\begin{itemize}\footnotesize
+  \item \textbf{スケール：} 大規模グラフ上のPPRは重い．局所的な近似計算や，結果のキャッシュ・索引化が鍵．
   \item \textbf{更新：} 文書の追加・削除に対して，グラフ（トリプル・同義語エッジ）を\textbf{増分的に}維持できるか．
-  \item \textbf{説明：} スコア伝播の結果から，どの経路が効いたかを後付けで復元できるか（Part 2 の手法との統合）．
+  \item \textbf{説明：} どの経路が効いたかを，スコアから後付けで復元できるか．
 \end{itemize}
 \end{frame}
 
@@ -1493,12 +1474,12 @@ LLMへの入力 & トリプル列・グラフ埋め込み & 元のパッセー�
 \end{frame}
 
 \begin{frame}{動向2 (2/3)：LatentRAG --- 途中の思考と検索文を「文章にしない」}
-\scriptsize
-\textbf{アイデア}~\cite{latentrag2026}\textbf{：} 途中の思考とサブクエリは，人が読むためのものではない．\textbf{文章にせず，LLM内部のベクトルのまま}検索器に渡す．
+\footnotesize
+\textbf{アイデア}~\cite{latentrag2026}\textbf{：} 途中の思考と検索文を文章にせず，\textbf{ベクトルのまま}検索器に渡す．
 
 \vspace{0.2em}
 \centering
-\resizebox{0.84\linewidth}{!}{%
+\resizebox{0.88\linewidth}{!}{%
 \begin{tikzpicture}[
   font=\tiny,
   box/.style={draw, rounded corners=2pt, thick, align=center, minimum height=0.62cm, inner sep=3pt},
@@ -1511,7 +1492,7 @@ LLMへの入力 & トリプル列・グラフ埋め込み & 元のパッセー�
   \node[anchor=east, align=right, font=\scriptsize\bfseries] at (-0.1,0) {従来の\\agentic RAG};
   \node[llm] (a1) at (0.6,0) {LLM};
   \node[txt] (a2) at (2.75,0) {思考\\（文章）};
-  \node[txt] (a3) at (5.15,0) {サブクエリ\\（文章）};
+  \node[txt] (a3) at (5.15,0) {検索文\\（文章）};
   \node[ret] (a4) at (7.3,0) {検索器};
   \node[txt] (a5) at (9.1,0) {文書};
   \draw[ar] (a1)--(a2); \draw[ar] (a2)--(a3); \draw[ar] (a3)--(a4); \draw[ar] (a4)--(a5);
@@ -1519,7 +1500,7 @@ LLMへの入力 & トリプル列・グラフ埋め込み & 元のパッセー�
   \node[anchor=east, font=\scriptsize\bfseries] at (-0.1,-0.95) {LatentRAG};
   \node[llm] (b1) at (0.6,-0.95) {LLM};
   \node[lat] (b2) at (2.75,-0.95) {思考\\（ベクトル4個）};
-  \node[lat] (b3) at (5.15,-0.95) {サブクエリ\\（ベクトル16個）};
+  \node[lat] (b3) at (5.15,-0.95) {検索文\\（ベクトル16個）};
   \node[ret] (b4) at (7.3,-0.95) {検索器};
   \node[txt] (b5) at (9.1,-0.95) {文書};
   \draw[ar] (b1)--(b2); \draw[ar] (b2)--(b3); \draw[ar] (b3)--(b4); \draw[ar] (b4)--(b5);
@@ -1528,42 +1509,38 @@ LLMへの入力 & トリプル列・グラフ埋め込み & 元のパッセー�
 \vspace{0.2em}
 \raggedright
 \textbf{仕組み}（繰り返しの流れは従来と同じ）
-\vspace{-0.6em}
-\begin{enumerate}\scriptsize
-  \item \textbf{考える：} 思考を，文章ではなく少数のベクトルとして\textbf{1回の計算でまとめて}得る（1トークンずつ生成しない）．
-  \item \textbf{検索する：} サブクエリも同様にベクトルで得て，そのまま検索器に入力し，近い文書を取り出す．
-  \item \textbf{繰り返すか答える：} 文書を読み，次の検索か回答かを選ぶ．\textbf{最終回答だけは文章}で生成する．
+\vspace{-0.4em}
+\begin{enumerate}\footnotesize
+  \item \textbf{考える：} 思考を，少数のベクトルとして\textbf{1回の計算でまとめて}得る．
+  \item \textbf{検索する：} 検索文もベクトルで得て，そのまま検索器に入力する．
+  \item \textbf{繰り返すか答える：} 文書を読んで次を決める．\textbf{最終回答だけは文章}で生成．
 \end{enumerate}
 \vspace{-0.3em}
-\textbf{学習：} 文章のサブクエリで検索したときと同じ文書が見つかるように，\textbf{LLMと検索器を一緒に}学習する．\\[0.3em]
-\textbf{効果：} 7つのベンチマークで\textbf{精度は同程度}のまま，時間を\textbf{約90\%削減}（例：5.4秒 $\rightarrow$ 0.6秒）．\\[0.3em]
-\textbf{透明性：} 途中の思考は，必要なときだけ文章に復元できる（その分の時間は増える）．
+\textbf{学習：} 文章で検索したときと同じ文書が見つかるように，\textbf{LLMと検索器を一緒に}学習する．\\[0.2em]
+\textbf{効果：} \textbf{精度は同程度}のまま，時間を\textbf{約90\%削減}（例：5.4秒 $\rightarrow$ 0.6秒）．
+\quad \demovideo{latentrag_vector_ja.mp4}
 \end{frame}
 
 % =========================================================
 % Trend 2 (3/3): related work and implications
 % =========================================================
 \begin{frame}{動向2 (3/3)：関連研究と GraphRAG への示唆}
-\footnotesize
+\small
 \textbf{関連研究}
-\vspace{-0.5em}
-\begin{itemize}\scriptsize
-  \item \textbf{LAnR}~\cite{lanr2026}：単一のLLMが文書エンコード・検索・生成を自身の潜在空間で行う．
-        特殊トークン \texttt{[PRED]} の隠れ状態を検索ベクトルとし，軽量MLPが「根拠が十分か」を判定して検索を打ち切る
-        （回答トークンのエントロピーが十分性の手掛かり）．
-  \item \textbf{Coconut}~\cite{coconut2024}：連続潜在空間での推論（検索は伴わない）．LatentRAG はこれを検索まで拡張した位置づけ．
-  \item \textbf{G-Retriever の soft prompt}~\cite{gretriever2024}：グラフ埋め込みをLLMに注入する．
-        「グラフ $\rightarrow$ 潜在空間」の\textbf{入力側}は既に存在する．
+\vspace{-0.4em}
+\begin{itemize}\footnotesize
+  \item \textbf{LAnR}~\cite{lanr2026}：1つのLLMが，検索も生成も潜在空間で行う．根拠が十分かも判定する．
+  \item \textbf{Coconut}~\cite{coconut2024}：潜在空間での推論（検索なし）．LatentRAG はこれを検索まで拡張．
+  \item \textbf{G-Retriever}~\cite{gretriever2024}：グラフ埋め込みをLLMに\textbf{入力}する（soft prompt）．
 \end{itemize}
 
 \mypause
-\vspace{-0.2em}
 \begin{block}{GraphRAG にとっての問い（本チュートリアルの見解）}
-\scriptsize
+\footnotesize
 \begin{enumerate}
-  \item \textbf{潜在クエリでグラフを辿れるか：} bridge entity をテキストとして生成せず，潜在表現のままKG上のホップ／PPRのシードに使えるか．
-  \item \textbf{説明可能性とのトレードオフ：} GraphRAGの長所は根拠パスの明示．潜在化で失われる透明性を，文章への復元（latent decoder）やサブグラフ提示で補えるか．
-  \item \textbf{意味整合問題への一つの解：} 精度課題1（KG埋め込みとLLM埋め込みの不整合）は，検索器とLLMの\textbf{同時学習}で緩和できる可能性．
+  \item \textbf{グラフを辿れるか：} bridge entity を文章にせず，ベクトルのままKG上を辿れるか．
+  \item \textbf{説明できるか：} GraphRAGの長所である根拠パスの明示を，どう保つか．
+  \item \textbf{意味整合に効くか：} 検索器とLLMの\textbf{同時学習}で，精度課題1を緩和できるか．
 \end{enumerate}
 \end{block}
 \end{frame}
@@ -1572,34 +1549,33 @@ LLMへの入力 & トリプル列・グラフ埋め込み & 元のパッセー�
 % Trend 3 (1/2): RAG and memory management
 % =========================================================
 \begin{frame}{動向3 (1/2)：RAG と LLM対話の記憶管理は同じ問題を解いている}
-\scriptsize
-記憶は \textbf{write--manage--read} のループとして定式化される~\cite{du2026memorysurvey}．RAGの索引・更新・検索と一対一に対応する．
+\footnotesize
+記憶は \textbf{write--manage--read} の繰り返しであり~\cite{du2026memorysurvey}，RAGの索引・更新・検索に対応する．
 
-\vspace{0.2em}
+\vspace{0.3em}
 \centering
 \setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.13\linewidth}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.11\linewidth}
                                  >{\raggedright\arraybackslash}X
                                  >{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{段階} & \textbf{RAG / GraphRAG} & \textbf{LLM対話・エージェントの記憶} \\
+\textbf{段階} & \textbf{RAG / GraphRAG} & \textbf{LLM対話の記憶} \\
 \midrule
-\textbf{Write} & 文書 $\rightarrow$ チャンク／KG（\textbf{オフライン一括}索引） & 対話ターン $\rightarrow$ 事実抽出・要約（\textbf{オンライン逐次}） \\
-\textbf{Manage} & 再索引，KG更新，ドリフト対応（効率課題6） & 統合・更新・削除・忘却，矛盾の解消，時間の扱い \\
-\textbf{Read} & ベクトル検索／グラフ検索 $\rightarrow$ コンテキスト & 同じ（語彙・ベクトル・グラフ構造による検索） \\
-\textbf{制約} & コンテキスト予算（効率課題5） & コンテキストウィンドウ（短期）と外部ストア（長期）の使い分け \\
-\textbf{評価} & HotpotQA，MuSiQue など & LoCoMo~\cite{locomo2024}，LongMemEval~\cite{longmemeval2025} など \\
+\textbf{Write} & 文書を\textbf{一括}で索引 & 対話から事実を\textbf{逐次}抽出 \\
+\textbf{Manage} & 再索引，KG更新（効率課題6） & 統合・更新・削除・忘却 \\
+\textbf{Read} & ベクトル検索／グラフ検索 & 同じ \\
+\textbf{制約} & コンテキスト予算（効率課題5） & 短期（コンテキスト）と長期（外部） \\
+\textbf{評価} & HotpotQA，MuSiQue など & LoCoMo~\cite{locomo2024}，LongMemEval~\cite{longmemeval2025} \\
 \bottomrule
 \end{tabularx}
 
 \vspace{0.4em}
 \raggedright
-\begin{itemize}\scriptsize
-  \item \textbf{違い：} RAGは read 中心で write は一括．記憶は write／manage が\textbf{継続的}で，古い事実の上書きや時間順序が本質．
-  \item \textbf{HippoRAG 2 の位置づけ}~\cite{hipporag2_2025}：RAGを「LLMの\textbf{非パラメトリックな継続学習}＝長期記憶」と捉え，
-        単純な事実／長文の全体理解／事実の連結の3種の記憶能力で評価する．
-  \item \textbf{帰結：} GraphRAGの技術（KG構築，bridge entity の探索，PPR）は，そのまま対話記憶の検索に転用できる．
+\begin{itemize}\footnotesize
+  \item \textbf{違い：} RAGは read が中心．記憶は write／manage が\textbf{継続的}で，古い事実の上書きが本質．
+  \item \textbf{HippoRAG 2}~\cite{hipporag2_2025} は，RAGをLLMの\textbf{長期記憶}と位置づける．
+  \item \textbf{帰結：} GraphRAGの技術（KG構築，PPRなど）は，対話記憶の検索にも転用できる．
 \end{itemize}
 \end{frame}
 
@@ -1607,35 +1583,34 @@ LLMへの入力 & トリプル列・グラフ埋め込み & 元のパッセー�
 % Trend 3 (2/2): memory systems
 % =========================================================
 \begin{frame}{動向3 (2/2)：代表的な記憶システムとグラフ}
-\scriptsize
+\footnotesize
 \centering
 \setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.0}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.20\linewidth}
-                                 >{\raggedright\arraybackslash}p{0.20\linewidth}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth}
+                                 >{\raggedright\arraybackslash}p{0.27\linewidth}
                                  >{\raggedright\arraybackslash}X@{}}
 \toprule
 \textbf{システム} & \textbf{格納構造} & \textbf{特徴} \\
 \midrule
-MemGPT~\cite{memgpt2023} & 階層（main context＋外部ストア） & OSの仮想記憶に倣い，関数呼び出しでコンテキストと外部ストアの間を出し入れする． \\
-Mem0~\cite{mem0_2025} & ベクトル（グラフ版 Mem0$^g$） & 対話から事実を抽出し，既存記憶に対して ADD／UPDATE／DELETE／NOOP を選ぶ． \\
-Zep / Graphiti~\cite{zep2025} & \textbf{時間付き知識グラフ} & エッジに有効時間を持たせ（bi-temporal），「いつ真だったか」を保持する． \\
-A-MEM~\cite{amem2025} & ノート＋リンクのグラフ & Zettelkasten 式．新しいノートをLLMが既存ノートにリンクし，検索時に近傍へ展開する． \\
+MemGPT~\cite{memgpt2023} & 階層（短期＋外部） & OSの仮想記憶のように出し入れする \\
+Mem0~\cite{mem0_2025} & ベクトル（グラフ版あり） & 抽出した事実ごとに，追加・更新・削除を選ぶ \\
+Zep / Graphiti~\cite{zep2025} & \textbf{時間付き知識グラフ} & 「いつ真だったか」をエッジに保持する \\
+A-MEM~\cite{amem2025} & ノート＋リンクのグラフ & 新しいノートを既存ノートにリンクする \\
 \bottomrule
 \end{tabularx}
 
-\vspace{0.1em}
+\vspace{0.2em}
 \raggedright
-{\tiny HippoRAG 2（KG＋PPR，動向1）も同じ系譜．サーベイ：グラフ型エージェント記憶~\cite{yang2026graphmemory}；抽出・管理操作・格納構造・検索機構で整理した統一フレームワークと実験比較（PVLDB）~\cite{wu2026memorypvldb}．}
+{\scriptsize サーベイ：グラフ型エージェント記憶~\cite{yang2026graphmemory}，統一フレームワークと実験比較（PVLDB）~\cite{wu2026memorypvldb}．}
 
-\vspace{-0.5em}
 \mypause
 \begin{block}{データベース研究者への課題}
-\scriptsize
+\footnotesize
 \begin{itemize}
-  \item \textbf{更新を含む記憶：} 追加だけでなく上書き・削除・忘却をどう一貫して扱うか（バージョン，時制，矛盾の解消）．
+  \item \textbf{更新を含む記憶：} 上書き・削除・忘却をどう一貫して扱うか（時制，矛盾の解消）．
   \item \textbf{増分索引：} 対話のたびに伸びるグラフに対し，グラフと索引を増分維持できるか．
-  \item \textbf{統一的な評価：} 文書QA（HotpotQA等）と対話記憶（LoCoMo等）を同じ枠組みで比較できるか．
+  \item \textbf{統一的な評価：} 文書QAと対話記憶を，同じ枠組みで比較できるか．
 \end{itemize}
 \end{block}
 \end{frame}
@@ -1643,17 +1618,15 @@ A-MEM~\cite{amem2025} & ノート＋リンクのグラフ & Zettelkasten 式．�
 
 % --- NEW: evolving knowledge / incremental updates ---
 \begin{frame}{補足：時間変化する知識と増分更新}
-\footnotesize
-\textbf{問題：} 多くのGraphRAGは\textbf{静的なコーパス}を前提とし，文書が追加されるたびにグラフ全体の再構築が必要になる~\cite{erarag2025}．
-事実も時間とともに変わる（効率課題6）．
+\small
+\textbf{問題：} 多くのGraphRAGは，文書が追加されるたびに\textbf{グラフ全体の再構築}が必要~\cite{erarag2025}．
 
-\vspace{-0.2em}
+\vspace{0.2em}
 \textbf{1. 増分更新（再構築を避ける）}
 \vspace{-0.4em}
 \begin{itemize}\footnotesize
-  \item \textbf{LightRAG}~\cite{lightrag2024}：新文書から得たノード・エッジを既存グラフに\textbf{和集合}として併合．
-  \item \textbf{EraRAG}~\cite{erarag2025}：超平面LSHでコーパスを分割した多層グラフ．新文書は\textbf{局所的に挿入}し，
-        更新時間とトークン消費を最大で1桁削減と報告．
+  \item \textbf{LightRAG}~\cite{lightrag2024}：新文書のノード・エッジを，既存グラフに\textbf{和集合}として併合．
+  \item \textbf{EraRAG}~\cite{erarag2025}：コーパスを分割した多層グラフに\textbf{局所的に挿入}．更新コストを最大1桁削減．
 \end{itemize}
 
 \mypause
@@ -1661,16 +1634,14 @@ A-MEM~\cite{amem2025} & ノート＋リンクのグラフ & Zettelkasten 式．�
 \textbf{2. 時間を明示的に扱う}
 \vspace{-0.4em}
 \begin{itemize}\footnotesize
-  \item \textbf{TG-RAG}~\cite{tgrag2025}：関係エッジに\textbf{タイムスタンプ}を持つ時間付きKGと，階層的な時間グラフ（時間ノードごとの要約）の2層．
-        更新時は新しい時間ノードとその祖先の要約だけを生成．
-  \item \textbf{T-GRAG}~\cite{tgrag_mm2025}：時間的に矛盾・重複する知識の検索．\textbf{Zep}~\cite{zep2025}（動向3）：対話記憶でも時間付きグラフ．
+  \item \textbf{TG-RAG}~\cite{tgrag2025}：エッジに\textbf{タイムスタンプ}を付け，時間の階層ごとに要約を持つ．
+  \item \textbf{T-GRAG}~\cite{tgrag_mm2025}：時間的に矛盾・重複する知識の検索．
 \end{itemize}
 
 \mypause
-\vspace{-0.2em}
 \begin{block}{データベース的に見ると}
-\scriptsize
-マテリアライズドビューの増分保守，時制データベース，バージョン管理と同じ問題構造．
+\footnotesize
+マテリアライズドビューの増分保守や時制データベースと同じ問題構造．
 グラフ・要約・索引という\textbf{派生データをどこまで増分維持できるか}が問われる．
 \end{block}
 \end{frame}

@@ -1,0 +1,64 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0}</style></head><body><canvas id="c" width="1280" height="720"></canvas><script>
+// LatentRAG の説明動画（1280x720）。draw(t) が時刻 t 秒の絵を描く。書き出しは render.py。
+const c=document.getElementById('c'),g=c.getContext('2d');
+const START=[0,9.8,21,36,53.5], END=61.5, FADE=0.6;
+const F=(px,w=600)=>`${w} ${px}px "Segoe UI","Yu Gothic UI","Meiryo",sans-serif`;
+const DG='#00503c',INK='#1f2d2a',BL='#8cc4ff',OR='#ffb050',GR='#b5f08c',RED='#b23a2a';
+const cl=x=>Math.max(0,Math.min(1,x)), ez=x=>{x=cl(x);return x*x*(3-2*x)}, at=(t,a,d=.5)=>ez((t-a)/d);
+let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const P=[...Array(60)].map(()=>[rnd()*1280,rnd()*720,2+rnd()*8]);
+const L=[];P.forEach((a,i)=>P.forEach((b,j)=>{if(j>i&&Math.hypot(a[0]-b[0],a[1]-b[1])<125)L.push([a,b])}));
+function bg(dark){
+  let q=g.createLinearGradient(0,0,0,720);
+  if(dark){q.addColorStop(0,'#17392f');q.addColorStop(.5,'#0d2f26');q.addColorStop(1,'#020f0b')}else{q.addColorStop(0,'#eef2f0');q.addColorStop(1,'#cfe3d8')}
+  g.fillStyle=q;g.fillRect(0,0,1280,720);
+  q=g.createRadialGradient(dark?1060:560,dark?80:300,20,dark?1060:560,dark?80:300,dark?620:700);
+  q.addColorStop(0,dark?'rgba(45,120,98,.75)':'rgba(255,255,255,.8)');q.addColorStop(1,dark?'rgba(45,120,98,0)':'rgba(255,255,255,0)');
+  g.fillStyle=q;g.fillRect(0,0,1280,720);
+  g.save();g.globalAlpha*=dark?.35:.22;g.strokeStyle=g.fillStyle=dark?'#2f8f74':'#5d9a86';g.lineWidth=1;
+  L.forEach(([a,b])=>{g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()});
+  P.forEach(p=>{g.beginPath();g.arc(p[0],p[1],p[2],0,7);g.fill()});g.restore();
+}
+function A(a,f){if(a<=0)return;g.save();g.globalAlpha*=a;f();g.restore()}
+function tx(s,x,y,px,col,al='left',w=600){g.font=F(px,w);g.fillStyle=col;g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y)}
+function box(x,y,w,h,r,fill,st,sh=true){g.save();if(sh){g.shadowColor='rgba(0,0,0,.25)';g.shadowBlur=16;g.shadowOffsetY=5}g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=fill;g.fill();g.restore();if(st){g.beginPath();g.roundRect(x,y,w,h,r);g.strokeStyle=st;g.lineWidth=2.5;g.stroke()}}
+function arrow(x1,x2,y,col,p=1){if(p<=0)return;const x=x1+(x2-x1)*p;g.strokeStyle=g.fillStyle=col;g.lineWidth=5;g.beginPath();g.moveTo(x1,y);g.lineTo(Math.max(x1,x-12),y);g.stroke();g.beginPath();g.moveTo(x,y);g.lineTo(x-15,y-9);g.lineTo(x-15,y+9);g.fill()}
+// 1トークン（おおむね1語）ずつ表示する文章
+function typed(s,x,y,w,px,col,p,hot){g.font=F(px,500);g.textAlign='left';g.textBaseline='middle';const k=s.split(' '),n=Math.floor(cl(p)*k.length+1e-6);let cx=x,cy=y;
+  for(let i=0;i<n;i++){const m=g.measureText(k[i]).width;if(cx+m>x+w){cx=x;cy+=px*1.38}
+    if(i==n-1&&p<1){g.fillStyle=hot;g.beginPath();g.roundRect(cx-4,cy-px*.66,m+8,px*1.3,5);g.fill()}
+    g.fillStyle=col;g.fillText(k[i],cx,cy);cx+=m+g.measureText(' ').width}}
+function vec(x,y,n,per,a){for(let i=0;i<n;i++){const X=x+(i%per)*31,Y=y+Math.floor(i/per)*31;g.save();g.shadowColor=OR;g.shadowBlur=14*a;g.globalAlpha*=a;g.fillStyle=['#ffb050','#ffc77f','#f29a35','#ffd9a3'][(i*7+n)%4];g.beginPath();g.roundRect(X,Y,25,25,5);g.fill();g.restore()}}
+const TH=["I need to find the place of birth of Clara Novello's father. I'll search for it.","I found out that Clara Novello's father is Vincent Novello. Now I need to find the place of birth of Vincent Novello."];
+const SQ=["Clara Novello's father","place of birth of Vincent Novello"], RS=[["父は","Vincent Novello"],["出生地は","London"]];
+function heads(dark,a){A(a,()=>{const k=dark?'#fff':DG;tx('思考',110,170,24,k);tx('検索文（サブクエリ）',560,170,24,k);tx('検索結果',980,170,24,k)})}
+function card(i,y,dark){box(80,y,1120,140,16,dark?'rgba(8,60,46,.92)':'#fff',dark?'rgba(110,190,160,.55)':'#d5e2dc');g.fillStyle=dark?'#2f9a7a':'#8cc7b4';g.fillRect(80,y+18,6,104)}
+function result(i,y,dark,a){A(a,()=>{tx(RS[i][0],980,y+48,22,dark?'#cfe':'#51605b');tx(RS[i][1],980,y+86,26,dark?GR:DG)})}
+const SC=[
+ t=>{bg(true);A(at(t,-1),()=>{const y=215;[[555,y,OR],[640,y,OR],[725,y,OR]].forEach((p,i)=>A(at(t,.2+i*.35),()=>{g.save();g.shadowColor=OR;g.shadowBlur=26;g.fillStyle=p[2];g.beginPath();g.roundRect(p[0]-19,p[1]-19,38,38,8);g.fill();g.restore()}));
+   A(1,()=>{arrow(580,614,y,'#fff',at(t,1.2,.4));arrow(665,699,y,'#fff',at(t,1.6,.4))});
+   tx('LatentRAG',640,345,92,'#fff','center');tx('途中の思考と検索文を、文章にせずベクトルのまま使う',640,440,33,'#fff','center')})},
+ t=>{bg(false);tx('質問',140,120,28,DG);box(140,170,1000,200,18,'#fff','#cddbd5');g.fillStyle='#8cc7b4';g.fillRect(140,192,7,156);
+   A(at(t,2.2),()=>{g.font=F(42);g.fillStyle=BL;g.globalAlpha*=.95;g.beginPath();g.roundRect(192,275,g.measureText("Clara Novello's father").width+16,52,8);g.fill()});
+   tx('What is the place of birth of',200,240,42,INK);tx("Clara Novello's father?",200,300,42,INK);
+   [[ '① 父は誰か',300,5.2],['② その出生地はどこか',710,7.0]].forEach(([s,x,a],i)=>A(at(t,a),()=>{const w=i?360:270;box(x,430,w,68,30,BL,'#fff');tx(s,x+w/2,464,28,INK,'center')}));
+   A(at(t,6.7),()=>arrow(585,697,464,DG,at(t,6.7,.4)));A(at(t,8),()=>tx('答えるには、検索を2回繰り返す必要がある',640,570,31,DG,'center'))},
+ t=>{bg(false);tx('従来の agentic RAG：文章にしてから検索',80,95,44,DG);heads(false,1);
+   [[.6,195],[6.0,350]].forEach(([a,y],i)=>A(at(t,a-.4,.4),()=>{card(i,y,false);typed(TH[i],110,y+(i?30:44),405,23,INK,(t-a)/2.9,'#ffd08a');A(at(t,a+2.9,.2),()=>arrow(518,550,y+70,'#23967a'));
+     typed(SQ[i],562,y+(i?54:70),330,25,INK,(t-a-3.1)/1.2,'#ffd08a');A(at(t,a+4.3,.2),()=>{arrow(850,962,y+(i?96:70),'#23967a');tx('検索器',906,y+(i?70:42),21,'#23967a','center')});result(i,y,false,at(t,a+4.6,.3))}));
+   const p=cl(t/11.4),W=1120*p;tx('時間',80,545,24,DG);box(80,566,1120,34,8,'rgba(255,255,255,.7)','#c3d3cc',false);g.save();g.beginPath();g.roundRect(80,566,1120,34,8);g.clip();g.fillStyle='#d9705c';g.fillRect(80,566,Math.min(W,1008),34);g.fillStyle='#23967a';if(W>1008)g.fillRect(1088,566,W-1008,34);g.restore();
+   A(at(t,10.4),()=>{tx('文章の生成：約90%',584,583,22,'#fff','center');});A(at(t,11.2),()=>tx('1トークンずつ文章にするため、遅い',640,650,32,RED,'center'))},
+ t=>{bg(true);tx('LatentRAG：ベクトルのまま検索',80,95,44,'#fff');heads(true,1);
+   [[1.6,195],[7.0,350]].forEach(([a,y],i)=>A(at(t,a-.8,.4),()=>{card(i,y,true);A(at(t,a,.35),()=>{vec(110,y+45,4,4,1);tx('ベクトル4個',110,y+96,21,'#ffd9a3')});A(at(t,a+1.2,.3),()=>arrow(270,540,y+58,'#fff',at(t,a+1.2,.35)));
+     A(at(t,a+1.6,.35),()=>{vec(560,y+30,16,8,1);tx('ベクトル16個',560,y+110,21,'#ffd9a3')});A(at(t,a+2.8,.3),()=>{arrow(830,962,y+58,'#fff',at(t,a+2.8,.35));tx('検索器',893,y+32,21,GR,'center')});result(i,y,true,at(t,a+3.3,.3))}));
+   A(at(t,4.6),()=>{if(t<11)A(1-at(t,10.4),()=>tx('それぞれ1回の計算でまとめて得る',640,540,29,'#ffd9a3','center'))});
+   A(at(t,12.2),()=>{box(400,522,480,72,34,GR,'#fff');tx('回答：London',640,559,32,INK,'center')});A(at(t,13.2),()=>tx('文章で生成するのは、最後の回答だけ',640,645,31,'#fff','center'))},
+ t=>{bg(true);tx('精度は同程度のまま、約90%短縮',80,95,44,'#fff');tx('推論時間（1問あたり）',80,190,26,'#cfe');
+   const p=at(t,.6,1.6),q=at(t,1.4,.5);tx('従来（Search-R1）',80,250,27,'#fff');box(80,275,1000*p+2,58,10,'#d9705c');A(at(t,2),()=>tx('5.4秒',1100,304,32,'#fff'));
+   tx('LatentRAG',80,385,27,'#fff');box(80,410,111*q+2,58,10,OR);A(at(t,2),()=>tx('0.6秒',212,439,32,OR));
+   A(at(t,3),()=>{tx('平均精度（7つのベンチマーク，EM）',80,545,26,'#cfe');tx('従来 42.5   /   LatentRAG 43.5',80,590,33,'#fff')});
+   tx('出典：Zheng & Worring, LatentRAG, NeurIPS 2026, Table 1, 2（検索器：Qwen3-Embedding-0.6B）',80,675,18,'#a9c9bd','left',400)}];
+window.draw=t=>{let i=START.length-1;while(t<START[i])i--;const u=t-START[i];g.globalAlpha=1;
+  if(i&&u<FADE){SC[i-1](START[i]-START[i-1]);A(ez(u/FADE),()=>SC[i](u))}else SC[i](u)};
+window.shot=t=>{draw(t);return c.toDataURL('image/jpeg',.97)};
+</script></body></html>
