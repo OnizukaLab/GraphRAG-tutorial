@@ -1,7 +1,7 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0}</style></head><body><canvas id="c" width="1280" height="720"></canvas><script>
 // LatentRAG の説明動画（1280x720）。draw(t) が時刻 t 秒の絵を描く。書き出しは render.py。
 const c=document.getElementById('c'),g=c.getContext('2d');
-const START=[0,9.8,21,36,56.5], END=64.5, FADE=0.6;
+const START=[0,9.8,21,36,63.4], END=71.4, FADE=0.6;
 const F=(px,w=600)=>`${w} ${px}px "Segoe UI","Yu Gothic UI","Meiryo",sans-serif`;
 const DG='#00503c',INK='#1f2d2a',BL='#8cc4ff',OR='#ffb050',GR='#b5f08c',RED='#b23a2a';
 const cl=x=>Math.max(0,Math.min(1,x)), ez=x=>{x=cl(x);return x*x*(3-2*x)}, at=(t,a,d=.5)=>ez((t-a)/d);
@@ -40,6 +40,11 @@ function result(i,y,dark,a){A(a,()=>{const X=972,Y=y+10,W=216,H=120,f=24;g.save(
   tx('既存の文書',X+12,Y+20,17,'#5b6964');g.fillStyle='#cfd5d0';[[12,38,192],[12,88,192],[12,102,130]].forEach(b=>g.fillRect(X+b[0],Y+b[1],b[2],6));
   g.font=F(18);const w=g.measureText(RS[i][0]+' ').width;g.font=F(19);const v=g.measureText(RS[i][1]).width;g.fillStyle='#ffe66b';g.fillRect(X+12+w-2,Y+53,v+5,26);
   tx(RS[i][0],X+12,Y+67,18,'#51605b');tx(RS[i][1],X+12+w,Y+67,19,INK)})}
+// 取り出した文書の本文を、文章のまま次の思考の入力に戻す矢印（1行目の文書 → 2行目の思考）
+function feed(p,dark){if(p<=0)return;const Q=[[1080,322],[1080,357],[170,357],[170,383]],T=[35,910,26];let d=p*971;const c=dark?'#ffe66b':'#b8860b';
+  g.strokeStyle=g.fillStyle=c;g.lineWidth=4;g.beginPath();g.moveTo(...Q[0]);for(let i=0;i<3&&d>0;i++){const k=Math.min(1,d/T[i]);g.lineTo(Q[i][0]+(Q[i+1][0]-Q[i][0])*k,Q[i][1]+(Q[i+1][1]-Q[i][1])*k);d-=T[i]}g.stroke();
+  if(p>=1){g.beginPath();g.moveTo(170,387);g.lineTo(161,372);g.lineTo(179,372);g.fill()}
+  A(cl((p-.45)*3),()=>{box(395,340,460,34,17,dark?'#0d3a2d':'#fffbe6',c,false);tx('文書の本文を、文章のまま LLM に入力',625,358,21,dark?'#ffe66b':'#7a5a00','center')})}
 const SC=[
  t=>{bg(true);A(at(t,-1),()=>{const y=215;[[555,y,OR],[640,y,OR],[725,y,OR]].forEach((p,i)=>A(at(t,.2+i*.35),()=>{g.save();g.shadowColor=OR;g.shadowBlur=26;g.fillStyle=p[2];g.beginPath();g.roundRect(p[0]-19,p[1]-19,38,38,8);g.fill();g.restore()}));
    A(1,()=>{arrow(580,614,y,'#fff',at(t,1.2,.4));arrow(665,699,y,'#fff',at(t,1.6,.4))});
@@ -50,15 +55,16 @@ const SC=[
    [[ '① 父は誰か',300,5.2],['② その出生地はどこか',710,7.0]].forEach(([s,x,a],i)=>A(at(t,a),()=>{const w=i?360:270;box(x,430,w,68,30,BL,'#fff');tx(s,x+w/2,464,28,INK,'center')}));
    A(at(t,6.7),()=>arrow(585,697,464,DG,at(t,6.7,.4)));A(at(t,8),()=>tx('答えるには、検索を2回繰り返す必要がある',640,570,31,DG,'center'))},
  t=>{bg(false);tx('従来の agentic RAG：文章にしてから検索',80,95,44,DG);heads(false,1);
-   [[.6,195],[6.0,350]].forEach(([a,y],i)=>A(at(t,a-.4,.4),()=>{card(i,y,false);typed(TH[i],110,y+(i?30:44),405,23,INK,(t-a)/2.9,'#ffd08a');A(at(t,a+2.9,.2),()=>arrow(518,550,y+70,'#23967a'));
+   [[.6,190],[6.4,385]].forEach(([a,y],i)=>A(at(t,a-.4,.4),()=>{card(i,y,false);typed(TH[i],110,y+(i?30:44),405,23,INK,(t-a)/2.9,'#ffd08a');A(at(t,a+2.9,.2),()=>arrow(518,550,y+70,'#23967a'));
      typed(SQ[i],562,y+(i?54:70),330,25,INK,(t-a-3.1)/1.2,'#ffd08a');A(at(t,a+4.3,.2),()=>{arrow(850,962,y+(i?96:70),'#23967a');tx('検索器',906,y+(i?70:42),21,'#23967a','center')});result(i,y,false,at(t,a+4.6,.3))}));
-   const p=cl(t/11.4),W=1120*p;tx('時間',80,545,24,DG);box(80,566,1120,34,8,'rgba(255,255,255,.7)','#c3d3cc',false);g.save();g.beginPath();g.roundRect(80,566,1120,34,8);g.clip();g.fillStyle='#d9705c';g.fillRect(80,566,Math.min(W,1008),34);g.fillStyle='#23967a';if(W>1008)g.fillRect(1088,566,W-1008,34);g.restore();
-   A(at(t,10.4),()=>{tx('文章の生成：約90%',584,583,22,'#fff','center');});A(at(t,11.2),()=>tx('1トークンずつ文章にするため、遅い',640,650,32,RED,'center'))},
+   feed(at(t,5.3,.8),false);const p=cl(t/11.8),W=1120*p;tx('時間',80,545,24,DG);box(80,566,1120,34,8,'rgba(255,255,255,.7)','#c3d3cc',false);g.save();g.beginPath();g.roundRect(80,566,1120,34,8);g.clip();g.fillStyle='#d9705c';g.fillRect(80,566,Math.min(W,1008),34);g.fillStyle='#23967a';if(W>1008)g.fillRect(1088,566,W-1008,34);g.restore();
+   A(at(t,10.4),()=>{tx('文章の生成：約90%',584,583,22,'#fff','center');});A(at(t,11.6),()=>tx('1トークンずつ文章にするため、遅い',640,650,32,RED,'center'))},
  t=>{bg(true);tx('LatentRAG：ベクトルのまま検索',80,95,44,'#fff');heads(true,1);
-   [[1.6,195],[7.0,350]].forEach(([a,y],i)=>A(at(t,a-.8,.4),()=>{card(i,y,true);A(at(t,a,.35),()=>{vec(110,y+45,4,4,1);tx('ベクトル4個',110,y+96,21,'#ffd9a3')});A(at(t,a+1.2,.3),()=>arrow(270,540,y+58,'#fff',at(t,a+1.2,.35)));
-     A(at(t,a+1.6,.35),()=>{vec(560,y+30,16,8,1);tx('ベクトル16個',560,y+110,21,'#ffd9a3')});A(at(t,a+2.8,.3),()=>{arrow(830,962,y+58,'#fff',at(t,a+2.8,.35));tx('検索器',893,y+32,21,GR,'center')});result(i,y,true,at(t,a+3.3,.3))}));
-   A(at(t,4.6),()=>{if(t<15.2)A(1-at(t,14.6),()=>tx('それぞれ1回の計算でまとめて得る',640,540,29,'#ffd9a3','center'))});
-   A(at(t,15.4),()=>{box(400,522,480,72,34,GR,'#fff');tx('回答：London',640,559,32,INK,'center')});A(at(t,16.2),()=>tx('文章で生成するのは、最後の回答だけ（文書は検索で取り出したもの）',640,645,31,'#fff','center'))},
+   [[1.8,190,1.8,2.2,4.2,6.6],[16.9,385,1.0,1.3,2.3,2.8]].forEach(([a,y,b,c,d,e],i)=>A(at(t,a-.8,.4),()=>{card(i,y,true);A(at(t,a,.35),()=>{vec(110,y+45,4,4,1);tx('ベクトル4個',110,y+96,21,'#ffd9a3')});arrow(270,540,y+58,'#fff',at(t,a+b,.35));
+     A(at(t,a+c,.35),()=>{vec(560,y+30,16,8,1);tx('ベクトル16個',560,y+110,21,'#ffd9a3')});if(t>a+d){arrow(830,962,y+58,'#fff',at(t,a+d,.35));A(at(t,a+d,.3),()=>tx('検索器',893,y+32,21,GR,'center'))}result(i,y,true,at(t,a+e,.3))}));
+   feed(at(t,15.2,.9),true);
+   A(at(t,4.6),()=>{if(t<22)A(1-at(t,21.3),()=>tx('それぞれ1回の計算でまとめて得る',640,575,29,'#ffd9a3','center'))});
+   A(at(t,22.4),()=>{box(400,543,480,68,32,GR,'#fff');tx('回答：London',640,578,32,INK,'center')});A(at(t,23.4),()=>tx('文章で生成するのは、最後の回答だけ（文書は検索で取り出したもの）',640,652,31,'#fff','center'))},
  t=>{bg(true);tx('精度は同程度のまま、約90%短縮',80,95,44,'#fff');tx('推論時間（1問あたり）',80,190,26,'#cfe');
    const p=at(t,.6,1.6),q=at(t,1.4,.5);tx('従来（Search-R1）',80,250,27,'#fff');box(80,275,1000*p+2,58,10,'#d9705c');A(at(t,2),()=>tx('5.4秒',1100,304,32,'#fff'));
    tx('LatentRAG',80,385,27,'#fff');box(80,410,111*q+2,58,10,OR);A(at(t,2),()=>tx('0.6秒',212,439,32,OR));
