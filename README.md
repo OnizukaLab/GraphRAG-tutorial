@@ -13,7 +13,7 @@ GraphRAG チュートリアル「GraphRAG: 基礎から最新動向」のスラ�
 |---|---|---|
 | [▶ graphrag_bridge_ja.mp4](https://onizukalab.github.io/GraphRAG-tutorial/videos/graphrag_bridge_ja.mp4) | GraphRAG：bridge entity を辿る | p.9 |
 | [▶ hipporag_ppr_ja.mp4](https://onizukalab.github.io/GraphRAG-tutorial/videos/hipporag_ppr_ja.mp4) | HippoRAG：PPR による連想検索 | p.41 |
-| [▶ gpcst_subgraph_ja.mp4](https://onizukalab.github.io/GraphRAG-tutorial/videos/gpcst_subgraph_ja.mp4) | G-PCST：賞金を集めて最小コストでつなぐ | p.26 |
+| [▶ gpcst_subgraph_ja.mp4](https://onizukalab.github.io/GraphRAG-tutorial/videos/gpcst_subgraph_ja.mp4) | G-PCST：賞金を集めて最小コストでつなぐ | p.14 |
 
 ページは PDF ファイルの通し番号です。ナレーションは AI 音声合成（edge-tts、`ja-JP-NanamiNeural`）です。
 
