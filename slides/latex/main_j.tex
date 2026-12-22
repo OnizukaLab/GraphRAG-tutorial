@@ -67,9 +67,9 @@
   citecolor=customAccent
 }
 
-% === QR code on the title slide (URL that opens the slide PDF) ===
+% === QR code on the title slide (GitHub repository) ===
 \usepackage{qrcode}
-\newcommand{\slidesurl}{https://onizukalab.github.io/GraphRAG-tutorial/slides/}
+\newcommand{\slidesurl}{https://github.com/OnizukaLab/GraphRAG-tutorial}
 
 % === Bibliography (biblatex + biber) ===
 \usepackage[
@@ -114,7 +114,7 @@
   \begin{tikzpicture}[remember picture, overlay]
     \node[anchor=north east, align=center, font=\tiny, inner sep=0pt]
       at ([xshift=-0.7cm, yshift=-0.6cm]current page.north east)
-      {\hypersetup{urlcolor=black}\colorbox{white}{\qrcode[height=2.3cm, level=M]{\slidesurl}}\\[3pt] スライドPDF};
+      {\hypersetup{urlcolor=black}\colorbox{white}{\qrcode[height=1.53cm, level=L]{\slidesurl}}\\[3pt] スライド・動画};
   \end{tikzpicture}%
   \titlepage
 \end{frame}
