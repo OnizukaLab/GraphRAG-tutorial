@@ -4,7 +4,7 @@ GraphRAG チュートリアル「GraphRAG: 基礎から最新動向」のスラ�
 
 ## スライド
 
-- [PDF](slides/GraphRAG_tutorial_ja_2026-12.pdf)
+- [スライドを開く（PDF）](https://onizukalab.github.io/GraphRAG-tutorial/slides/)
 - [LaTeX ソース](slides/latex/)（日本語版は `main_j.tex`、LuaLaTeX を使用）
 
 ## 説明動画

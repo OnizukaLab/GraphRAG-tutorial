@@ -66,6 +66,10 @@
   citecolor=customAccent
 }
 
+% === QR code on the title slide (URL that opens the slide PDF) ===
+\usepackage{qrcode}
+\newcommand{\slidesurl}{https://onizukalab.github.io/GraphRAG-tutorial/slides/}
+
 % === Bibliography (biblatex + biber) ===
 \usepackage[
   backend=biber,
@@ -106,6 +110,11 @@
 % Global Title Slide
 % =====================
 \begin{frame}
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=north east, align=center, font=\tiny, inner sep=0pt]
+      at ([xshift=-0.7cm, yshift=-0.6cm]current page.north east)
+      {\hypersetup{urlcolor=black}\colorbox{white}{\qrcode[height=2.3cm, level=M]{\slidesurl}}\\[3pt] スライドPDF};
+  \end{tikzpicture}%
   \titlepage
 \end{frame}
 
@@ -1450,16 +1459,46 @@ LLMへの入力 & トリプル列・グラフ埋め込み & 元のパッセー�
 \end{frame}
 
 % =========================================================
-% Trend 2 (1/2): LatentRAG
+% Trend 2 (1/3, 2/3): agentic RAG and LatentRAG
 % =========================================================
-\begin{frame}{動向2 (1/2)：LatentRAG --- 潜在空間で推論と検索を行う}
+\begin{frame}{動向2 (1/3)：agentic RAG --- LLMが自分で検索を繰り返す}
+\footnotesize
+\textbf{agentic RAG とは：} LLMが「\textbf{次に何を調べるか}」を自分で考え，答えがそろうまで検索を繰り返すRAG．
+{\scriptsize（IRCoT（Part 2）と同じ反復検索の仲間．検索を続けるか，回答するかもLLMが決める．）}
+
+\vspace{0.4em}
+\textbf{例}~\cite{latentrag2026}\textbf{：} \emph{What is the place of birth of Clara Novello's father?}（Clara Novello の父の出生地は？）
+
+\vspace{0.3em}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}c >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.33\linewidth} >{\raggedright\arraybackslash}p{0.26\linewidth}@{}}
+\toprule
+ & \textbf{思考（thought）} & \textbf{サブクエリ（検索文）} & \textbf{分かったこと} \\
+\midrule
+1 & まず父が誰かを調べる & Clara Novello's father & 父は Vincent Novello \\
+2 & 次に，父の出生地を調べる & place of birth of Vincent Novello & 出生地は London \\
+3 & 答えがそろった & （検索せずに回答） & \textbf{回答：London} \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.5em}
+\raggedright
+\textbf{課題：遅い}
+\vspace{-0.4em}
+\begin{itemize}\footnotesize
+  \item 多段質問では，通常RAGの\textbf{16〜22倍}の時間がかかる（Search-R1 の場合）~\cite{latentrag2026}．
+  \item 時間の\textbf{約90\%}は，検索ではなく，思考とサブクエリを\textbf{1トークンずつ文章にする}処理が占める．
+\end{itemize}
+\end{frame}
+
+\begin{frame}{動向2 (2/3)：LatentRAG --- 途中の思考と検索文を「文章にしない」}
 \scriptsize
-\textbf{背景：} 単一ステップRAGは複雑な質問に弱い．複数回検索する \textbf{agentic RAG} は強いが，
-\textbf{思考（thought）とサブクエリを自然言語で逐次生成}するため遅い~\cite{latentrag2026}．
+\textbf{アイデア}~\cite{latentrag2026}\textbf{：} 途中の思考とサブクエリは，人が読むためのものではない．\textbf{文章にせず，LLM内部のベクトルのまま}検索器に渡す．
 
 \vspace{0.2em}
 \centering
-\resizebox{\linewidth}{!}{%
+\resizebox{0.84\linewidth}{!}{%
 \begin{tikzpicture}[
   font=\tiny,
   box/.style={draw, rounded corners=2pt, thick, align=center, minimum height=0.62cm, inner sep=3pt},
@@ -1469,44 +1508,42 @@ LLMへの入力 & トリプル列・グラフ埋め込み & 元のパッセー�
   ret/.style={box, fill=green!15, draw=green!45!black},
   ar/.style={-Latex, thick}
 ]
-  % explicit agentic RAG
-  \node[anchor=east, font=\scriptsize\bfseries] at (-0.3,0) {明示的 agentic RAG};
-  \node[llm] (a1) at (0.7,0) {LLM};
-  \node[txt] (a2) at (2.85,0) {思考テキスト\\（数十〜数百トークン）};
-  \node[txt] (a3) at (5.45,0) {サブクエリ\\テキスト};
-  \node[ret] (a4) at (7.55,0) {Retriever};
-  \node[txt] (a5) at (9.25,0) {文書};
+  \node[anchor=east, align=right, font=\scriptsize\bfseries] at (-0.1,0) {従来の\\agentic RAG};
+  \node[llm] (a1) at (0.6,0) {LLM};
+  \node[txt] (a2) at (2.75,0) {思考\\（文章）};
+  \node[txt] (a3) at (5.15,0) {サブクエリ\\（文章）};
+  \node[ret] (a4) at (7.3,0) {検索器};
+  \node[txt] (a5) at (9.1,0) {文書};
   \draw[ar] (a1)--(a2); \draw[ar] (a2)--(a3); \draw[ar] (a3)--(a4); \draw[ar] (a4)--(a5);
-  \draw[ar, gray!70] (a5.north) -- ++(0,0.32) -| node[pos=0.25, above, gray!70!black]{ステップごとに繰り返し} (a1.north);
-
-  % latent
-  \node[anchor=east, font=\scriptsize\bfseries] at (-0.3,-1.25) {LatentRAG};
-  \node[llm] (b1) at (0.7,-1.25) {LLM};
-  \node[lat] (b2) at (2.85,-1.25) {latent thought\\トークン};
-  \node[lat] (b3) at (5.45,-1.25) {latent subquery\\トークン};
-  \node[ret] (b4) at (7.55,-1.25) {Retriever};
-  \node[txt] (b5) at (9.25,-1.25) {文書};
+  \draw[ar, gray!70] (a5.north) -- ++(0,0.25) -| node[pos=0.25, above, gray!70!black]{答えがそろうまで繰り返す} (a1.north);
+  \node[anchor=east, font=\scriptsize\bfseries] at (-0.1,-0.95) {LatentRAG};
+  \node[llm] (b1) at (0.6,-0.95) {LLM};
+  \node[lat] (b2) at (2.75,-0.95) {思考\\（ベクトル4個）};
+  \node[lat] (b3) at (5.15,-0.95) {サブクエリ\\（ベクトル16個）};
+  \node[ret] (b4) at (7.3,-0.95) {検索器};
+  \node[txt] (b5) at (9.1,-0.95) {文書};
   \draw[ar] (b1)--(b2); \draw[ar] (b2)--(b3); \draw[ar] (b3)--(b4); \draw[ar] (b4)--(b5);
-  \node[orange!90!black, anchor=east] at (5.25,-1.85) {隠れ状態から1回の forward pass で生成（テキスト生成なし）};
-  \node[anchor=west, align=left] (dec) at (5.9,-2.1) {並列 latent decoder：\\latent トークンを自然言語へ復元（透明性）};
-  \draw[ar, dashed, orange!90!black] (b3.south) |- (dec.west);
 \end{tikzpicture}}
 
-\vspace{0.1em}
+\vspace{0.2em}
 \raggedright
-\textbf{仕組み}（NeurIPS 2026）
-\vspace{-0.4em}
-\begin{itemize}\scriptsize
-  \item 推論と検索を，離散的な言語空間から\textbf{連続的な潜在空間（latent space）}へ移す．
-  \item LLMと dense retriever を潜在空間で\textbf{整合（alignment）}させ，latent subquery トークンで直接検索．LLMと検索器を\textbf{end-to-end で同時最適化}．
-  \item 7つのベンチマークで明示的 agentic RAG と同等の性能，\textbf{推論レイテンシを約90\%削減}~\cite{latentrag2026}．
-\end{itemize}
+\textbf{仕組み}（繰り返しの流れは従来と同じ）
+\vspace{-0.6em}
+\begin{enumerate}\scriptsize
+  \item \textbf{考える：} 思考を，文章ではなく少数のベクトルとして\textbf{1回の計算でまとめて}得る（1トークンずつ生成しない）．
+  \item \textbf{検索する：} サブクエリも同様にベクトルで得て，そのまま検索器に入力し，近い文書を取り出す．
+  \item \textbf{繰り返すか答える：} 文書を読み，次の検索か回答かを選ぶ．\textbf{最終回答だけは文章}で生成する．
+\end{enumerate}
+\vspace{-0.3em}
+\textbf{学習：} 文章のサブクエリで検索したときと同じ文書が見つかるように，\textbf{LLMと検索器を一緒に}学習する．\\[0.3em]
+\textbf{効果：} 7つのベンチマークで\textbf{精度は同程度}のまま，時間を\textbf{約90\%削減}（例：5.4秒 $\rightarrow$ 0.6秒）．\\[0.3em]
+\textbf{透明性：} 途中の思考は，必要なときだけ文章に復元できる（その分の時間は増える）．
 \end{frame}
 
 % =========================================================
-% Trend 2 (2/2): related work and implications
+% Trend 2 (3/3): related work and implications
 % =========================================================
-\begin{frame}{動向2 (2/2)：関連研究と GraphRAG への示唆}
+\begin{frame}{動向2 (3/3)：関連研究と GraphRAG への示唆}
 \footnotesize
 \textbf{関連研究}
 \vspace{-0.5em}
@@ -1525,7 +1562,7 @@ LLMへの入力 & トリプル列・グラフ埋め込み & 元のパッセー�
 \scriptsize
 \begin{enumerate}
   \item \textbf{潜在クエリでグラフを辿れるか：} bridge entity をテキストとして生成せず，潜在表現のままKG上のホップ／PPRのシードに使えるか．
-  \item \textbf{説明可能性とのトレードオフ：} GraphRAGの長所は根拠パスの明示．潜在化で失われる透明性を，latent decoder やサブグラフ提示で補えるか．
+  \item \textbf{説明可能性とのトレードオフ：} GraphRAGの長所は根拠パスの明示．潜在化で失われる透明性を，文章への復元（latent decoder）やサブグラフ提示で補えるか．
   \item \textbf{意味整合問題への一つの解：} 精度課題1（KG埋め込みとLLM埋め込みの不整合）は，検索器とLLMの\textbf{同時学習}で緩和できる可能性．
 \end{enumerate}
 \end{block}
