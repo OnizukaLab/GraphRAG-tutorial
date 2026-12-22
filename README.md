@@ -12,8 +12,8 @@ GraphRAG チュートリアル「GraphRAG: 基礎から最新動向」のスラ�
 | 動画 | 内容 | PDF のページ |
 |---|---|---|
 | [▶ graphrag_bridge_ja.mp4](https://onizukalab.github.io/GraphRAG-tutorial/videos/graphrag_bridge_ja.mp4) | GraphRAG：bridge entity を辿る | p.9 |
-| [▶ hipporag_ppr_ja.mp4](https://onizukalab.github.io/GraphRAG-tutorial/videos/hipporag_ppr_ja.mp4) | HippoRAG：PPR による連想検索 | p.41 |
 | [▶ gpcst_subgraph_ja.mp4](https://onizukalab.github.io/GraphRAG-tutorial/videos/gpcst_subgraph_ja.mp4) | G-PCST：賞金を集めて最小コストでつなぐ | p.14 |
+| [▶ hipporag_ppr_ja.mp4](https://onizukalab.github.io/GraphRAG-tutorial/videos/hipporag_ppr_ja.mp4) | HippoRAG：PPR による連想検索 | p.41 |
 | [▶ latentrag_vector_ja.mp4](https://onizukalab.github.io/GraphRAG-tutorial/videos/latentrag_vector_ja.mp4) | LatentRAG：途中の思考と検索文をベクトルのまま使う | p.45 |
 
 ページは PDF ファイルの通し番号です。ナレーションは AI 音声合成（edge-tts、`ja-JP-NanamiNeural`）です。
