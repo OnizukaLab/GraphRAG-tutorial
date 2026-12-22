@@ -1280,7 +1280,7 @@ $\rightarrow$ \textbf{グラフをどう作り，どう辿り，どこで推論�
 % =========================================================
 % Trend 1 (1/3): HippoRAG
 % =========================================================
-\begin{frame}{動向1 (1/3)：HippoRAG --- Personalized PageRank による連想検索}
+\begin{frame}{動向1 (1/4)：HippoRAG --- Personalized PageRank による連想検索}
 \footnotesize
 \textbf{着想：} 人の長期記憶（\textbf{海馬索引理論}）にならい，海馬の役割を\textbf{KG＋Personalized PageRank（PPR）}が担う~\cite{hipporag2024}．
 
@@ -1336,20 +1336,73 @@ $\rightarrow$ \textbf{グラフをどう作り，どう辿り，どこで推論�
 % =========================================================
 % Trend 1 (2/3): HippoRAG 2
 % =========================================================
-\begin{frame}{動向1 (2/3)：HippoRAG 2 --- RAGから「記憶」へ}
+\begin{frame}{動向1 (2/4)：HippoRAG 2 --- 人の記憶にならった改良}
 \footnotesize
-\textbf{問題意識：} グラフ系RAGは，\textbf{単純な事実QAでは標準RAGを大きく下回る}~\cite{hipporag2_2025}．
+\textbf{目標：} LLMを再学習せずに知識を増やし続けられる\textbf{長期記憶}として，RAGを使う~\cite{hipporag2_2025}．
+
+\vspace{0.3em}
+\begin{columns}[c,totalwidth=\linewidth]
+\begin{column}{0.60\linewidth}
+\textbf{パッセージノードの導入：2つの粒度を1つのグラフに}
+\vspace{-0.3em}
+\begin{itemize}\footnotesize
+  \item \textbf{名詞句（細かい）：} 簡潔で，別の文書とつながりやすい．ただし，\textbf{元の文脈が失われる}．
+  \item \textbf{パッセージ（粗い）：} 原文なので，\textbf{文脈や条件が残る}．
+  \item 両者を contains エッジで結び，\textbf{つながりと文脈を併用}．
+\end{itemize}
+\end{column}
+\begin{column}{0.38\linewidth}
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  ph/.style={circle, draw=orange!80!black, fill=orange!30, minimum size=0.5cm, inner sep=0pt},
+  pa/.style={rectangle, rounded corners=2pt, draw=blue!60!black, fill=blue!12, minimum width=1.5cm, minimum height=0.55cm},
+  rel/.style={thick, black!60},
+  con/.style={dashed, blue!60!black}
+]
+  \node[ph] (a) at (0,0) {};
+  \node[ph] (b) at (1.3,0.25) {};
+  \node[ph] (c) at (2.6,0) {};
+  \node[pa] (p) at (0.4,-1.35) {原文 A};
+  \node[pa] (q) at (2.4,-1.35) {原文 B};
+  \draw[rel] (a)--(b) (b)--(c);
+  \draw[con] (p)--(a) (p)--(b) (q)--(b) (q)--(c);
+  \node[orange!80!black] at (1.3,0.75) {名詞句ノード（概念）};
+  \node[blue!60!black] at (1.4,-1.88) {パッセージノード（文脈）};
+  \node[blue!60!black, anchor=west] at (2.62,-0.65) {contains};
+\end{tikzpicture}
+\end{column}
+\end{columns}
+
+\vspace{0.4em}
+\centering
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.30\linewidth}
+                                 >{\raggedright\arraybackslash}X r@{}}
+\toprule
+\textbf{人の記憶} & \textbf{HippoRAG 2 の改良} & \textbf{検索の再現率} \\
+\midrule
+概念と文脈を結びつける & \textbf{パッセージノード}を加える & 81.0 $\rightarrow$ \textbf{87.1} \\
+再認：見て正誤を見分ける & 検索したトリプルを\textbf{LLMが選別} & 86.4 $\rightarrow$ \textbf{87.1} \\
+（直接の対応なし） & \textbf{質問全体}をトリプルと照合（旧：固有表現のみ） & 74.6 $\rightarrow$ \textbf{87.1} \\
+\bottomrule
+\end{tabularx}
 
 \vspace{0.1em}
-\textbf{HippoRAGからの改良点}（ICML 2025）
-\vspace{-0.3em}
-\begin{enumerate}\footnotesize
-  \item \textbf{パッセージもノードに：} 原文をKGに組み込み，文脈を保つ．
-  \item \textbf{質問全体をトリプルに照合：} エンティティだけでなく関係・文脈も考慮して起点を選択．
-  \item \textbf{LLMによる選別：} 検索したトリプルから，無関係なものを除いてPPRを実行．
-\end{enumerate}
+\raggedright
+{\scriptsize 再現率：Recall@5，MuSiQue・2Wiki・HotpotQA の平均．各改良がない場合 $\rightarrow$ ある場合（文献~\cite{hipporag2_2025} Table 4）．}
+\end{frame}
 
+\begin{frame}{動向1 (3/4)：HippoRAG 2 --- 3種類の記憶能力での評価}
+\footnotesize
+\textbf{長期記憶に必要な3つの能力}で評価する~\cite{hipporag2_2025}．
 \vspace{-0.2em}
+\begin{itemize}\footnotesize
+  \item \textbf{単純な事実}を思い出す　／　\textbf{複数の事実}をつなぐ　／　\textbf{長文の全体}を理解する
+\end{itemize}
+
+\vspace{0.4em}
 \centering
 \setlength{\tabcolsep}{5pt}
 \renewcommand{\arraystretch}{0.95}
@@ -1369,12 +1422,16 @@ HippoRAG       & 55.3 & 55.9 & 35.1 & \textbf{71.8} & 16.3 & 53.1 \\
 \vspace{0.2em}
 \raggedright
 {\scriptsize 文献~\cite{hipporag2_2025} Table 2 より抜粋．Avg は，省略した HotpotQA と LV-Eval も含む全7データセットの平均．}
+
+\vspace{0.5em}
+\textbf{結果：} これまでのグラフ系RAGは，単純な事実QAで標準RAGを下回る場合が多かった．\\
+HippoRAG 2 は，\textbf{3種類すべてで標準RAGを上回る}．
 \end{frame}
 
 % =========================================================
 % Trend 1 (3/3): Subgraph optimization vs PPR
 % =========================================================
-\begin{frame}{動向1 (3/3)：サブグラフ最適化 vs. スコア伝播}
+\begin{frame}{動向1 (4/4)：サブグラフ最適化 vs. スコア伝播}
 \footnotesize
 \centering
 \setlength{\tabcolsep}{4pt}
