@@ -151,7 +151,7 @@
           \item \textbf{根本課題}（精度と効率）と \textbf{3つの動向}：
                 (1) PPRによる連想検索（HippoRAG, HippoRAG 2），
                 (2) 潜在空間でのRAG（LatentRAG），
-                (3) RAGとLLM対話の記憶管理の共通性
+                (3) RAGとLLM対話の記憶管理の類似点と相違点
         \end{itemize}
 
 \end{itemize}
@@ -1208,9 +1208,9 @@ $\rightarrow$ \textbf{グラフをどう作り，どう辿り，どこで推論�
     \end{block}
   \end{column}
   \begin{column}{0.32\linewidth}
-    \begin{block}{\small 動向3：RAG＝記憶管理}
+    \begin{block}{\small 動向3：RAGと記憶管理}
     \footnotesize
-    RAGを，LLM対話の\textbf{長期記憶}と同じ問題として捉える．\\[2pt]
+    RAGと，LLM対話の\textbf{長期記憶}との類似点と相違点を整理する．\\[2pt]
     Mem0~\cite{mem0_2025}，Zep~\cite{zep2025} など
     \end{block}
   \end{column}
@@ -1571,35 +1571,48 @@ LLMへの入力 & トリプル列・グラフ埋め込み & 元のパッセー�
 % =========================================================
 % Trend 3 (1/2): RAG and memory management
 % =========================================================
-\begin{frame}{動向3 (1/2)：RAG と LLM対話の記憶管理は同じ問題を解いている}
+\begin{frame}{動向3 (1/2)：RAG と LLM対話の記憶管理 --- 類似点と相違点}
 \footnotesize
-記憶は \textbf{write--manage--read} の繰り返しであり~\cite{du2026memorysurvey}，RAGの索引・更新・検索に対応する．
+\textbf{1. 類似点：処理の流れ（write--manage--read）と制約が同じ}~\cite{du2026memorysurvey}
 
-\vspace{0.3em}
+\vspace{-0.1em}
 \centering
 \setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.1}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.11\linewidth}
+\renewcommand{\arraystretch}{1.0}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.17\linewidth}
                                  >{\raggedright\arraybackslash}X
                                  >{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{段階} & \textbf{RAG / GraphRAG} & \textbf{LLM対話の記憶} \\
+ & \textbf{RAG / GraphRAG} & \textbf{LLM対話の記憶管理} \\
 \midrule
-\textbf{Write} & 文書を\textbf{一括}で索引 & 対話から事実を\textbf{逐次}抽出 \\
-\textbf{Manage} & 再索引，KG更新（効率課題6） & 統合・更新・削除・忘却 \\
+\textbf{Write} & 文書を索引・KG化 & 対話から事実を抽出 \\
+\textbf{Manage} & 再索引，KG更新（効率課題6） & 統合・更新・忘却 \\
 \textbf{Read} & ベクトル検索／グラフ検索 & 同じ \\
-\textbf{制約} & コンテキスト予算（効率課題5） & 短期（コンテキスト）と長期（外部） \\
-\textbf{評価} & HotpotQA，MuSiQue など & LoCoMo~\cite{locomo2024}，LongMemEval~\cite{longmemeval2025} \\
+\textbf{制約} & コンテキスト予算（効率課題5） & 同じ \\
 \bottomrule
 \end{tabularx}
 
-\vspace{0.4em}
+\vspace{0.2em}
 \raggedright
-\begin{itemize}\footnotesize
-  \item \textbf{違い：} RAGは read が中心．記憶は write／manage が\textbf{継続的}で，古い事実の上書きが本質．
-  \item \textbf{HippoRAG 2}~\cite{hipporag2_2025} は，RAGをLLMの\textbf{長期記憶}と位置づける．
-  \item \textbf{帰結：} GraphRAGの技術（KG構築，PPRなど）は，対話記憶の検索にも転用できる．
-\end{itemize}
+\textbf{2. 相違点：利用者が検索対象空間を把握しているか}
+
+\vspace{-0.1em}
+\centering
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.17\linewidth}
+                                 >{\raggedright\arraybackslash}X
+                                 >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{対象空間} & \textbf{把握していない}（Web検索と同様） & \textbf{把握している}（メール検索と同様） \\
+\midrule
+\textbf{求められること} & 知らない情報への到達，根拠の提示 & 該当する記憶の特定，最新性 \\
+\textbf{過去のIR技術} & クエリ拡張，リンク解析，多様化 & 時間・人物で絞る~\cite{sis2003}，新しい順 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.2em}
+\raggedright
+\textbf{古くて新しい問題：} 上の\textbf{過去のIR技術}を，それぞれに適用できそう（本チュートリアルの見解）．\\
+例：HippoRAG の PPR は，Web検索のリンク解析（PageRank~\cite{pagerank1998}）に由来する．
 \end{frame}
 
 % =========================================================
@@ -1633,7 +1646,7 @@ A-MEM~\cite{amem2025} & ノート＋リンクのグラフ & 新しいノート�
 \begin{itemize}
   \item \textbf{更新を含む記憶：} 上書き・削除・忘却をどう一貫して扱うか（時制，矛盾の解消）．
   \item \textbf{増分索引：} 対話のたびに伸びるグラフに対し，グラフと索引を増分維持できるか．
-  \item \textbf{統一的な評価：} 文書QAと対話記憶を，同じ枠組みで比較できるか．
+  \item \textbf{評価：} 対象空間を把握していないRAG（HotpotQA等）と，把握している記憶（LoCoMo~\cite{locomo2024}，LongMemEval~\cite{longmemeval2025}）を，どう評価し分けるか．
 \end{itemize}
 \end{block}
 \end{frame}
@@ -1679,7 +1692,7 @@ A-MEM~\cite{amem2025} & ノート＋リンクのグラフ & 新しいノート�
   \item \textbf{Part 1：} GraphRAGの必要性（bridge entity を辿る検索）．
   \item \textbf{Part 2：} サブグラフ最適化（G-Retriever, KG$^{2}$RAG），コミュニティ要約（Microsoft GraphRAG），索引の品質とコスト．
   \item \textbf{Part 3：} 4つの質問タイプ，ベンチマークと評価指標．
-  \item \textbf{Part 4：} 根本課題（精度と効率）と3つの動向：\textbf{PPRによる連想検索}，\textbf{潜在空間でのRAG}，\textbf{RAGと記憶管理の共通性}．
+  \item \textbf{Part 4：} 根本課題（精度と効率）と3つの動向：\textbf{PPRによる連想検索}，\textbf{潜在空間でのRAG}，\textbf{RAGと記憶管理の類似点と相違点}．
 \end{itemize}
 
 \mypause
