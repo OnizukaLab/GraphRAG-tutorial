@@ -43,17 +43,17 @@
 
 % === Custom Color Palette (Emerald Deep Green) ===
 \definecolor{customGreen}{RGB}{0,80,60}           % Deep Emerald Green
-\definecolor{customLightGreen}{RGB}{220,240,230}  % Soft Mint Background
+\definecolor{custocustomAccent}{RGB}{220,240,230}  % Soft Mint Background
 \definecolor{customAccent}{RGB}{40,150,120}       % Bright Emerald Accent
 
 % === Beamer Color Configuration ===
 \setbeamercolor{frametitle}{bg=customGreen, fg=white}
-\setbeamercolor{progress bar}{fg=customAccent, bg=customLightGreen}
+\setbeamercolor{progress bar}{fg=customAccent, bg=custocustomAccent}
 \setbeamercolor{structure}{fg=customAccent}
 \setbeamercolor{title separator}{fg=customAccent}
 \setbeamercolor{block title}{bg=customGreen, fg=white}
-\setbeamercolor{block body}{bg=customLightGreen!40, fg=black}
-\setbeamercolor{background canvas}{bg=customLightGreen!15} % soft mint background
+\setbeamercolor{block body}{bg=custocustomAccent!40, fg=black}
+\setbeamercolor{background canvas}{bg=custocustomAccent!15} % soft mint background
 
 % === Standout (Section Opener) ===
 \setbeamercolor{standout}{bg=customGreen, fg=white}
@@ -124,14 +124,14 @@
 \small
 \begin{itemize}
 
-  \item \textbf{Part 1: GraphRAG の動機と基礎}
+  \item \hyperlink{part1}{\textcolor{customAccent}{\textbf{Part 1: GraphRAG の動機と基礎}}\,{\scriptsize\textcolor{customAccent}{$\blacktriangleright$}}}
         \begin{itemize}\scriptsize
           \item LLMの限界と，それを補う retrieval-augmented reasoning
           \item RAGからGraphRAGへ：\textbf{関係と構造}の活用（\textbf{bridge entity の説明動画}つき）
         \end{itemize}
         \vspace{0.2em}
 
-  \item \textbf{Part 2: 代表的な GraphRAG システムと処理フロー}
+  \item \hyperlink{part2}{\textcolor{customAccent}{\textbf{Part 2: 代表的な GraphRAG システムと処理フロー}}\,{\scriptsize\textcolor{customAccent}{$\blacktriangleright$}}}
         \begin{itemize}\scriptsize
           \item 主パイプライン：Query $\rightarrow$ Subgraph $\rightarrow$ Prompt $\rightarrow$ LLM
           \item G-PCST / MST によるグラフ最適化（根拠検索）
@@ -139,14 +139,14 @@
         \end{itemize}
         \vspace{0.2em}
 
-  \item \textbf{Part 3: GraphRAG が得意とする質問タイプとベンチマーク}
+  \item \hyperlink{part3}{\textcolor{customAccent}{\textbf{Part 3: GraphRAG が得意とする質問タイプとベンチマーク}}\,{\scriptsize\textcolor{customAccent}{$\blacktriangleright$}}}
         \begin{itemize}\scriptsize
           \item GraphRAGタスクにおける代表的な推論タイプ（4分類）
           \item ベンチマーク：HotpotQA, MuSiQue, MetaQA, CWQ，および GraphRAG-Bench など最近の動向
         \end{itemize}
         \vspace{0.2em}
 
-  \item \textbf{Part 4: 研究方向（2026年版）}
+  \item \hyperlink{part4}{\textcolor{customAccent}{\textbf{Part 4: 研究方向（2026年版）}}\,{\scriptsize\textcolor{customAccent}{$\blacktriangleright$}}}
         \begin{itemize}\scriptsize
           \item \textbf{根本課題}（精度と効率）と \textbf{3つの動向}：
                 (1) PPRによる連想検索（HippoRAG, HippoRAG 2），
@@ -166,7 +166,7 @@
 \section{Part 1: 動機 \& 基礎}
 
 % --- Part 1 Section Opener ---
-\begin{frame}[standout]
+\begin{frame}[standout,label=part1]
 Part 1: なぜGraphRAGか \\ 動機とRAG vs GraphRAG
 \end{frame}
 
@@ -292,7 +292,7 @@ GraphRAGは\textbf{関係を明示的にモデル化}することでRAGを拡張
   \node[stepbox] (s1) at (3.6,0)  {グラフクエリ\\翻訳};
   \node[stepbox] (s2) at (8.2,0)  {サブグラフ\\検索};
   \node[stepbox] (s3) at (12.8,0) {テキスト化／\\埋め込み};
-  \node[stepbox, fill=customLightGreen] (s4) at (17.4,0) {\textbf{LLM}\\推論};
+  \node[stepbox, fill=custocustomAccent] (s4) at (17.4,0) {\textbf{LLM}\\推論};
   \node[io] (a) at (20.7,0) {回答};
   \foreach \n/\s in {1/s1, 2/s2, 3/s3, 4/s4} \node[num] at (\s.north west) {\n};
 
@@ -304,7 +304,7 @@ GraphRAGは\textbf{関係を明示的にモデル化}することでRAGを拡張
   \draw[flow] (s4) -- (a);
 
   % --- knowledge graph store under step 2 ---
-  \node[draw=customGreen, line width=1.1pt, rounded corners=6pt, fill=customLightGreen!60,
+  \node[draw=customGreen, line width=1.1pt, rounded corners=6pt, fill=custocustomAccent!60,
         minimum width=3.6cm, minimum height=1.9cm] (kg) at (8.2,-2.75) {};
   \node[font=\footnotesize\bfseries, text=customGreen, anchor=north] at (kg.north) {知識グラフ（KG）};
   \node[kgn] (k1) at (6.95,-3.05) {}; \node[kgn] (k2) at (7.75,-2.75) {}; \node[kgn] (k3) at (8.15,-3.35) {};
@@ -357,7 +357,7 @@ GraphRAGは\textbf{関係を明示的にモデル化}することでRAGを拡張
   bridge/.style={ent, draw=orange!90!black, fill=orange!18, line width=1.2pt},
   ans/.style={ent, draw=green!45!black, fill=green!15, line width=1.2pt},
   hop/.style={-Latex, very thick},
-  lab/.style={font=\scriptsize, fill=customLightGreen!15, inner sep=1pt},
+  lab/.style={font=\scriptsize, fill=custocustomAccent!15, inner sep=1pt},
   para/.style={draw=gray!70, dashed, rounded corners=4pt, inner sep=7pt},
   stepno/.style={circle, fill=customGreen, text=white, font=\scriptsize\bfseries, inner sep=1.4pt}
 ]
@@ -439,7 +439,7 @@ GraphRAGは\textbf{関係を明示的にモデル化}することでRAGを拡張
 \section{Part 2: 中核処理フロー}
 
 % --- Section Opener ---
-\begin{frame}[standout] 
+\begin{frame}[standout,label=part2] 
 Part 2: GraphRAGの動作 \\ Query $\rightarrow$ Subgraph $\rightarrow$ LLM 
 \end{frame}
 
@@ -502,8 +502,8 @@ GraphRAGの使い方は一つではない．ここでは代表的な\textbf{サ�
   sel/.style={draw=black, line width=1.3pt},
   cand/.style={thin, black!30},
   pick/.style={line width=1.6pt, black},
-  cst/.style={font=\tiny, fill=customLightGreen!15, inner sep=0.8pt, text=black!55},
-  cstsel/.style={font=\tiny\bfseries, fill=customLightGreen!15, inner sep=0.8pt},
+  cst/.style={font=\tiny, fill=custocustomAccent!15, inner sep=0.8pt, text=black!55},
+  cstsel/.style={font=\tiny\bfseries, fill=custocustomAccent!15, inner sep=0.8pt},
   grp/.style={rounded corners=5pt, draw=black!50, dashed, inner sep=5pt},
   gl/.style={font=\scriptsize\bfseries}
 ]
@@ -814,7 +814,7 @@ HippoRAG 2  & 1147.01 & 1.694  & 4.98 & 1.22 & 58.85 \\
 \section{Part 3: 質問タイプ \& ベンチマーク}
 
 % --- Part 3 Section Opener ---
-\begin{frame}[standout]
+\begin{frame}[standout,label=part3]
 Part 3: GraphRAGに適した質問タイプとベンチマーク
 \end{frame}
 
@@ -1175,7 +1175,7 @@ HOTPOTQAのdev/testにおける多段推論タイプの例．
 \section{Part 4: GraphRAGの研究方向}
 
 % --- Section Opener ---
-\begin{frame}[standout]
+\begin{frame}[standout,label=part4]
 Part 4: 研究方向（2026年版）\\ PPRによる連想検索・潜在空間でのRAG・記憶管理
 \end{frame}
 
