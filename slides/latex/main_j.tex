@@ -1466,9 +1466,9 @@ LLMへの入力 & トリプル列・グラフ埋め込み & 元のパッセー�
 % =========================================================
 \begin{frame}{動向2 (1/3)：agentic RAG --- LLMが自分で検索を繰り返す}
 \footnotesize
-\textbf{agentic RAG とは：} LLMが「\textbf{次に何を調べるか}」を自分で考え，答えがそろうまで検索を繰り返すRAG．
+\textbf{agentic RAG とは：} ここでは，LLMが\textbf{次に調べることを考えながら}検索を繰り返すRAGを指す~\cite{agenticragsurvey2025,searcho1_2025}．
 \\
-\textbf{GraphRAGとの違い：} GraphRAGは関係を\textbf{索引時}にグラフとして持ち，agentic RAGは\textbf{クエリ時}にLLMが見つける．
+\textbf{GraphRAGとの違い：} 関係を，GraphRAGは\textbf{索引時}にグラフにし，agentic RAGは\textbf{クエリ時}に見つける．
 
 \vspace{0.4em}
 \textbf{例}~\cite{latentrag2026}\textbf{：} \emph{What is the place of birth of Clara Novello's father?}（Clara Novello の父の出生地は？）
@@ -1488,11 +1488,11 @@ LLMへの入力 & トリプル列・グラフ埋め込み & 元のパッセー�
 
 \vspace{0.5em}
 \raggedright
-\textbf{課題：遅い}
+\textbf{課題：遅い}（Search-R1~\cite{searchr1_2025} の場合）
 \vspace{-0.4em}
 \begin{itemize}\footnotesize
-  \item 多段質問では，通常RAGの\textbf{16〜22倍}の時間がかかる（Search-R1 の場合）~\cite{latentrag2026}．
-  \item 時間の\textbf{約90\%}は，検索ではなく，思考とサブクエリを\textbf{1トークンずつ文章にする}処理が占める．
+  \item 多段質問では，通常RAGの\textbf{16〜22倍}の時間がかかる~\cite{latentrag2026}．
+  \item 時間の\textbf{約90\%}は，思考とサブクエリを\textbf{1トークンずつ文章にする}処理が占める~\cite{latentrag2026}．
 \end{itemize}
 \end{frame}
 
